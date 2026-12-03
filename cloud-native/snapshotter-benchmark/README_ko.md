@@ -4,7 +4,10 @@
 
 이 측정은 "AI 이미지처럼 일반적인 이미지보다 훨씬 크고 사용 방법도 다소 다른 이미지에는 containerd가 기본으로 사용하는 overlayfs 외에 다른 좋은 선택지가 있지 않을까?"라는 의문에서 시작했습니다.
 AI 이미지는 레이어 1개가 수 GB에 이르고(vLLM의 한 레이어는 압축 5.97GB) 컨테이너가 시작할 때 CUDA 라이브러리 같은 큰 파일과 torch 패키지 같은
-많은 작은 파일을 읽습니다.
+많은 작은 파일을 읽습니다. 그리고 큰 모델의 가중치는 이미지에 넣지 않고 실행할 때 객체 저장소에서 받는 방식이 권장되므로
+([EKS 모범 사례](https://docs.aws.amazon.com/eks/latest/best-practices/aiml-performance.html)) 노드가 받는 것은 가중치 없이 CUDA, PyTorch 그리고 추론 엔진이 든 런타임 이미지이고 이 연구도 그런 이미지를 측정했습니다.
+이 이미지는 노드가 늘어날 때마다 새 노드가 처음부터 받아야 해서 GKE, AKS 그리고 EKS는 모두 이미지 받기를 빠르게 하는 기능을 따로 제공합니다
+([GKE Image streaming](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/image-streaming), [AKS Artifact Streaming](https://github.com/Azure/AKS/releases/tag/2026-07-17), [EKS의 SOCI 병렬 pull](https://docs.aws.amazon.com/eks/latest/best-practices/aiml-performance.html)).
 측정 범위는 containerd를 직접 사용하는 환경과 containerd 이미지 저장소를 사용하는 도커(Docker) 엔진 29 이상입니다. 도커 엔진은 29부터 새로 설치하면
 containerd 이미지 저장소를 기본으로 사용합니다. CRI-O와 Podman은
 containerd가 아니라 containers/storage라는 별도의 저장 계층을 사용하기 때문에 이번 범위에는 넣지 않았습니다.

@@ -7,7 +7,15 @@ larger than typical images and are used somewhat differently, might there be a b
 option than overlayfs, which containerd uses by default?" A single layer of an AI image
 reaches several GB (one vLLM layer is 5.97GB compressed), and when a container starts it
 reads large files such as the CUDA libraries and many small files such as the torch
-package. The
+package. Large model weights are usually
+kept out of the image and fetched from object storage at run time
+([EKS best practices](https://docs.aws.amazon.com/eks/latest/best-practices/aiml-performance.html)), so what a node pulls is a
+runtime image with CUDA, PyTorch, and an inference engine but no weights, and that is what
+this study measured. Every new node has to pull that image from scratch when a cluster
+scales out, which is why GKE, AKS, and EKS each offer a separate feature to pull images
+faster ([GKE Image streaming](https://docs.cloud.google.com/kubernetes-engine/docs/how-to/image-streaming),
+[AKS Artifact Streaming](https://github.com/Azure/AKS/releases/tag/2026-07-17),
+[SOCI parallel pull on EKS](https://docs.aws.amazon.com/eks/latest/best-practices/aiml-performance.html)). The
 scope covers environments that use containerd directly and Docker Engine 29 or
 later with the containerd image store. From 29 on, a fresh Docker Engine install
 uses the containerd image store by default. CRI-O and Podman are not in scope,
