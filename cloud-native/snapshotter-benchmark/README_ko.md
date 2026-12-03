@@ -1,8 +1,10 @@
-# 큰 AI 이미지, containerd에서 overlayfs 외에 다른 선택지는 없을까?
+# 큰 AI 이미지, containerd에서 overlayfs 외에 다른 좋은 선택지가 있지 않을까?
 
 [English](README.md)
 
-이 측정은 "AI 이미지처럼 큰 이미지에는 containerd가 기본으로 사용하는 overlayfs 외에 다른 선택지가 없을까?"라는 의문에서 시작했습니다.
+이 측정은 "AI 이미지처럼 일반적인 이미지보다 훨씬 크고 사용 방법도 다소 다른 이미지에는 containerd가 기본으로 사용하는 overlayfs 외에 다른 좋은 선택지가 있지 않을까?"라는 의문에서 시작했습니다.
+AI 이미지는 레이어 1개가 수 GB에 이르고(vLLM의 한 레이어는 압축 5.97GB) 컨테이너가 시작할 때 CUDA 라이브러리 같은 큰 파일과 torch 패키지 같은
+많은 작은 파일을 읽습니다.
 측정 범위는 containerd를 직접 사용하는 환경과 containerd 이미지 저장소를 사용하는 도커(Docker) 엔진 29 이상입니다. 도커 엔진은 29부터 새로 설치하면
 containerd 이미지 저장소를 기본으로 사용합니다. CRI-O와 Podman은
 containerd가 아니라 containers/storage라는 별도의 저장 계층을 사용하기 때문에 이번 범위에는 넣지 않았습니다.
@@ -15,7 +17,7 @@ containerd가 아니라 containers/storage라는 별도의 저장 계층을 사�
 측정은 containerd 2.4.1 공식 바이너리에 들어 있는 스냅샷터 7종을 대상으로 CUDA, vLLM 그리고 NeMo 이미지(압축 4.9~20.0GB)를 사용해 진행했습니다.
 측정한 구간은 이미지를 받은 뒤 노드에서 레이어를 풀어 저장하는 언팩(unpack)과 그 뒤에 컨테이너가 이미지 안의 파일을 읽는 구간입니다. 레지스트리에서
 이미지를 받아 오는 구간(지연 로딩(lazy loading), P2P 배포, 노드 이미지에 미리 굽기)은 측정하지 않았고 어떤 노드에 어느 스냅샷터가 맞는지에 대한
-판단은 블로그에서 다룰 예정입니다(발행 뒤 링크).
+판단은 [블로그](https://kuberneteslab.dev/ko/blog/snapshotter-benchmark/)에서 다룹니다.
 
 측정 노드는 MacBook Pro M4 Pro 48GB에서 실행한 VirtualBox VM(arm64, 8 vCPU, 16GB) 1대입니다. 표의 값은 따로 적지 않았다면 2026-10-26~27
 측정(조건 10개 x 5회차)의 중앙값입니다.

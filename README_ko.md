@@ -61,9 +61,9 @@ CNI 5종(Calico, Cilium, Flannel, Antrea, kube-router)의 상시 자원 비용�
 
 ### [cloud-native/snapshotter-benchmark](./cloud-native/snapshotter-benchmark)
 
-CUDA, vLLM 그리고 NeMo처럼 큰 AI 이미지(압축 4.9~20.0GB)에 containerd 기본값인 overlayfs 외에 다른 선택지가 있는지 containerd 2.4.1 공식 바이너리에 들어 있는 스냅샷터 7종으로 측정합니다. 언팩, 디스크, 읽기, 이미지 삭제 그리고 쿠버네티스 파드 8개를 만든 뒤 남은 메모리를 비교했습니다. 모든 항목에서 overlayfs보다 나은 스냅샷터는 없었고 레이어가 100개인 이미지에서 btrfs와 native는 이미지를 받지 못했으며 압축한 erofs는 컨테이너를 만들지 못했습니다. erofs, devmapper 그리고 blockfile에서는 커널 MemAvailable이 같았지만 kubelet 기준 남은 메모리가 1.51~4.31GB 적었다는 것이 대표 결과입니다.
+CUDA, vLLM 그리고 NeMo처럼 큰 AI 이미지(압축 4.9~20.0GB)에 containerd 기본값인 overlayfs 외에 다른 좋은 선택지가 있는지 containerd 2.4.1 공식 바이너리에 들어 있는 스냅샷터 7종으로 측정합니다. 언팩, 디스크, 읽기, 이미지 삭제 그리고 쿠버네티스 파드 8개를 만든 뒤 남은 메모리를 비교했습니다. 모든 항목에서 overlayfs보다 나은 스냅샷터는 없었고 레이어가 100개인 이미지에서 btrfs와 native는 이미지를 받지 못했으며 압축한 erofs는 컨테이너를 만들지 못했습니다. erofs, devmapper 그리고 blockfile에서는 커널 MemAvailable이 같았지만 kubelet 기준 남은 메모리가 1.51~4.31GB 적었다는 것이 대표 결과입니다.
 
-→ [README (EN)](./cloud-native/snapshotter-benchmark/README.md) | [README (KO)](./cloud-native/snapshotter-benchmark/README_ko.md)
+→ [블로그 포스트](https://kuberneteslab.dev/ko/blog/snapshotter-benchmark/) | [README (EN)](./cloud-native/snapshotter-benchmark/README.md) | [README (KO)](./cloud-native/snapshotter-benchmark/README_ko.md)
 
 ---
 

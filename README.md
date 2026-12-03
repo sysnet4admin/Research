@@ -61,9 +61,9 @@ Measures the standing resource cost of five CNIs (Calico, Cilium, Flannel, Antre
 
 ### [cloud-native/snapshotter-benchmark](./cloud-native/snapshotter-benchmark)
 
-Asks whether large AI images (CUDA, vLLM and NeMo, 4.9 to 20.0GB compressed) have an alternative to containerd's default overlayfs, using the 7 snapshotters in the containerd 2.4.1 release binary. It compares unpack, disk, reads, image deletion and the memory left after creating 8 Kubernetes pods. Key findings: no snapshotter beats overlayfs on every item; on a 100-layer image btrfs and native could not pull it and compressed erofs could not create its container; erofs, devmapper and blockfile left 1.51 to 4.31GB less kubelet available memory while kernel MemAvailable stayed the same.
+Asks whether large AI images (CUDA, vLLM and NeMo, 4.9 to 20.0GB compressed) have a better option than containerd's default overlayfs, using the 7 snapshotters in the containerd 2.4.1 release binary. It compares unpack, disk, reads, image deletion and the memory left after creating 8 Kubernetes pods. Key findings: no snapshotter beats overlayfs on every item; on a 100-layer image btrfs and native could not pull it and compressed erofs could not create its container; erofs, devmapper and blockfile left 1.51 to 4.31GB less kubelet available memory while kernel MemAvailable stayed the same.
 
-→ [README (EN)](./cloud-native/snapshotter-benchmark/README.md) | [README (KO)](./cloud-native/snapshotter-benchmark/README_ko.md)
+→ [Blog post](https://kuberneteslab.dev/en/blog/snapshotter-benchmark/) | [README (EN)](./cloud-native/snapshotter-benchmark/README.md) | [README (KO)](./cloud-native/snapshotter-benchmark/README_ko.md)
 
 ---
 

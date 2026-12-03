@@ -1,9 +1,13 @@
-# For large AI images, does containerd have an alternative to overlayfs?
+# For large AI images, is there a better option than overlayfs in containerd?
 
 [한국어](README_ko.md)
 
-This measurement started from a question: "For images as large as AI images, is
-there another option besides overlayfs, which containerd uses by default?" The
+This measurement started from a question: "For images like AI images, which are much
+larger than typical images and are used somewhat differently, might there be a better
+option than overlayfs, which containerd uses by default?" A single layer of an AI image
+reaches several GB (one vLLM layer is 5.97GB compressed), and when a container starts it
+reads large files such as the CUDA libraries and many small files such as the torch
+package. The
 scope covers environments that use containerd directly and Docker Engine 29 or
 later with the containerd image store. From 29 on, a fresh Docker Engine install
 uses the containerd image store by default. CRI-O and Podman are not in scope,
@@ -25,7 +29,7 @@ are unpack, where the node unpacks and stores the layers after the image is
 downloaded, and the stage after that, where a container reads files in the
 image. I did not measure the stage of fetching images from the registry (lazy
 loading, P2P distribution, baking images into the node image). Which snapshotter
-suits which node will be covered in a blog post (link after publication).
+suits which node is covered in the [blog post](https://kuberneteslab.dev/en/blog/snapshotter-benchmark/).
 
 The measurement node is 1 VirtualBox VM (arm64, 8 vCPU, 16GB) running on a
 MacBook Pro M4 Pro 48GB. Unless noted otherwise, table values are medians from
