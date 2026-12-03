@@ -1,0 +1,57 @@
+# -*- mode: ruby -*-
+# snapshotter-benchmark(2026-10-20 erofs-benchmark 에서 이름 변경. VM 과 VirtualBox 그룹 이름은 그대로) (2026-10-02, 호스트 M4). 쿠버네티스 없이 VM 2대.
+#   reg-erofs  192.168.1.154  레지스트리. 추가 디스크 60GB 를 /var/lib/registry 로 쓴다
+#   w1-erofs   192.168.1.155  측정 노드. 추가 디스크 400GB 를 /var/lib/containerd 로 쓴다
+# VirtualBox 그룹 /erofs-benchmark, ssh 포워딩 60280~60281. 루트 CLAUDE.md IP 배정 표 참조.
+# 추가 디스크는 쓰는 만큼만 커지는 VDI 다(Standard 변형).
+
+BOX = "sysnet4admin/Ubuntu-k8s"
+BOX_V = "1.0.0"
+
+def add_disk(vb, name, size_gb, port, writethrough = false)
+  path = File.join(Dir.home, "VirtualBox VMs", "erofs-benchmark", "#{name}.vdi")
+  unless File.exist?(path)
+    vb.customize ["createmedium", "disk", "--filename", path, "--size", size_gb * 1024, "--format", "VDI", "--variant", "Standard"]
+    # 2026-10-06: writethrough 는 스냅샷에서 빠져 차분 파일이 생기지 않고 discard 가 원본 VDI 에 바로 듣는다
+    vb.customize ["modifymedium", "disk", path, "--type", "writethrough"] if writethrough
+  end
+  vb.customize ["storageattach", :id, "--storagectl", "VirtIO Controller", "--port", port, "--device", 0, "--type", "hdd", "--medium", path, "--discard", "on", "--nonrotational", "on"]  # 2026-10-06: 지운 블록을 호스트로 돌려준다
+end
+
+Vagrant.configure("2") do |config|
+  config.vm.box = BOX
+  config.vm.box_url = "https://box.kuberneteslab.dev/sysnet4admin/Ubuntu-k8s"
+  config.vm.box_version = BOX_V
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  config.vm.define "reg-erofs" do |cfg|
+    cfg.vm.provider "virtualbox" do |vb|
+      vb.name = "reg-erofs"
+      vb.cpus = 2
+      vb.memory = 4096
+      vb.customize ["modifyvm", :id, "--groups", "/erofs-benchmark"]
+      add_disk(vb, "reg-erofs-data", 60, 1)
+    end
+    cfg.vm.host_name = "reg-erofs"
+    cfg.vm.network "private_network", ip: "192.168.1.154"
+    cfg.vm.network "forwarded_port", guest: 22, host: 60280, auto_correct: true, id: "ssh"
+    cfg.vm.provision "shell", path: "data_disk.sh", args: ["/var/lib/registry"]
+  end
+
+  config.vm.define "w1-erofs" do |cfg|
+    cfg.vm.provider "virtualbox" do |vb|
+      vb.name = "w1-erofs"
+      vb.cpus = 8
+      vb.memory = 16384
+      vb.customize ["modifyvm", :id, "--groups", "/erofs-benchmark"]
+      add_disk(vb, "w1-erofs-scratch", 400, 1, true)   # 2026-10-06: 측정 작업 공간. 스냅샷과 무관(writethrough)
+    end
+    cfg.vm.host_name = "w1-erofs"
+    cfg.vm.network "private_network", ip: "192.168.1.155"
+    cfg.vm.network "forwarded_port", guest: 22, host: 60281, auto_correct: true, id: "ssh"
+    # 2026-10-06: 작업 디스크는 러너가 회차마다 새로 만든다(harness/scratch_reset.sh). 부팅 때 빈 디스크를
+    # ext4 로 만들어 마운트하는 유닛을 설치하고 한 번 돌린다. data_disk.sh 는 레지스트리 쪽만 쓴다.
+    cfg.vm.provision "shell", path: "scratch_format.sh", args: ["install"]
+    cfg.vm.provision "shell", path: "scratch_format.sh"
+  end
+end

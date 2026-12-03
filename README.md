@@ -59,6 +59,14 @@ Measures the standing resource cost of five CNIs (Calico, Cilium, Flannel, Antre
 
 ---
 
+### [cloud-native/snapshotter-benchmark](./cloud-native/snapshotter-benchmark)
+
+Asks whether large AI images (CUDA, vLLM and NeMo, 4.9 to 20.0GB compressed) have an alternative to containerd's default overlayfs, using the 7 snapshotters in the containerd 2.4.1 release binary. It compares unpack, disk, reads, image deletion and the memory left after creating 8 Kubernetes pods. Key findings: no snapshotter beats overlayfs on every item; on a 100-layer image btrfs and native could not pull it and compressed erofs could not create its container; erofs, devmapper and blockfile left 1.51 to 4.31GB less kubelet available memory while kernel MemAvailable stayed the same.
+
+→ [README (EN)](./cloud-native/snapshotter-benchmark/README.md) | [README (KO)](./cloud-native/snapshotter-benchmark/README_ko.md)
+
+---
+
 ### [mcp-migration](./mcp-migration)
 
 Measures what the MCP 2026-07-28 stateless revision changes for a server running on Kubernetes. The same workload runs on a session-based server and on a port to the new spec, under scale-out, pod replacement, and three handle designs. Key findings: the old spec loses throughput as replicas are added (median 199.9 to 33.2 rps at four replicas, with 37,844 session losses out of 78,000 requests) and varies run to run, the new spec holds the offered rate in every condition measured, and a port that leaves handle state in pod memory reproduces the old failure behind HTTP 200.

@@ -59,6 +59,14 @@ CNI 5종(Calico, Cilium, Flannel, Antrea, kube-router)의 상시 자원 비용�
 
 ---
 
+### [cloud-native/snapshotter-benchmark](./cloud-native/snapshotter-benchmark)
+
+CUDA, vLLM 그리고 NeMo처럼 큰 AI 이미지(압축 4.9~20.0GB)에 containerd 기본값인 overlayfs 외에 다른 선택지가 있는지 containerd 2.4.1 공식 바이너리에 들어 있는 스냅샷터 7종으로 측정합니다. 언팩, 디스크, 읽기, 이미지 삭제 그리고 쿠버네티스 파드 8개를 만든 뒤 남은 메모리를 비교했습니다. 모든 항목에서 overlayfs보다 나은 스냅샷터는 없었고 레이어가 100개인 이미지에서 btrfs와 native는 이미지를 받지 못했으며 압축한 erofs는 컨테이너를 만들지 못했습니다. erofs, devmapper 그리고 blockfile에서는 커널 MemAvailable이 같았지만 kubelet 기준 남은 메모리가 1.51~4.31GB 적었다는 것이 대표 결과입니다.
+
+→ [README (EN)](./cloud-native/snapshotter-benchmark/README.md) | [README (KO)](./cloud-native/snapshotter-benchmark/README_ko.md)
+
+---
+
 ### [mcp-migration](./mcp-migration)
 
 MCP 2026-07-28 스테이트리스 개정이 쿠버네티스 위의 서버에 무엇을 바꾸는지 측정합니다. 세션 기반 서버와 신 스펙으로 포팅한 서버에 같은 워크로드를 주고 스케일아웃, 파드 교체, 핸들 설계 3종을 비교했습니다. 구 스펙은 레플리카를 늘릴수록 처리량이 줄고 회차마다 달라지며(레플리카 4에서 중앙값 33.2rps, 요청 78,000건 중 세션 유실 37,844건), 신 스펙은 측정한 모든 조건에서 목표 처리량을 유지하고 핸들 상태를 파드 메모리에 둔 채 포팅하면 같은 실패가 HTTP 200 안에 도구 오류로 다시 나타난다는 것이 대표 결과입니다.
@@ -93,7 +101,7 @@ agentgateway(v1.5.0)가 A2A 에이전트 앞단에서 실제로 강제하고 관
 
 ### [a2a-study](./a2a-study)
 
-A2A가 스펙에 무엇이라 적혀 있는지가 아니라 어떤 상황에서 실제로 쓸모가 있는지를 묻습니다. 1단계에서 셋을 측정했습니다. 스펙이 선언한 것 대 공식 SDK의 기본 동작, 같은 작업을 넘길 때 MCP 및 순수 HTTP와의 비교, 그리고 프로토콜 자체의 비용입니다. 2단계는 두 세대 사이의 상호운용과 게이트웨이 통과를 다룹니다. 위의 agentgateway A2A 표면과는 별개 연구입니다. 그쪽은 게이트웨이가 무엇을 강제하는지를 재고 이쪽은 프로토콜 자체를 잽니다.
+A2A가 스펙에 무엇이라 적혀 있는지가 아니라 어떤 상황에서 실제로 쓸모가 있는지를 묻습니다. 1단계에서 셋을 측정했습니다. 스펙이 선언한 것 대 공식 SDK의 기본 동작, 같은 작업을 넘길 때 MCP 및 순수 HTTP와의 비교 그리고 프로토콜 자체의 비용입니다. 2단계는 세대 2개 사이의 상호운용과 게이트웨이 통과를 다룹니다. 위의 agentgateway A2A 표면과는 별개 연구입니다. 그쪽은 게이트웨이가 실제로 무엇을 적용하는지를 측정하고 이쪽은 프로토콜 자체를 측정합니다.
 
 → [README (EN)](./a2a-study/README.md) | [README (KO)](./a2a-study/README_ko.md)
 

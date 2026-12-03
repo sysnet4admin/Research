@@ -1,0 +1,170 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 416" font-family="Helvetica, Arial, sans-serif">
+<rect width="960" height="416" fill="white"/>
+<text x="24.0" y="32.0" font-size="17" fill="#222" text-anchor="start" font-weight="bold">후보마다 overlayfs와 비교한 결과</text>
+<text x="24.0" y="54.0" font-size="11" fill="#555" text-anchor="start">overlayfs 대비 차이. containerd 2.4.1, 2026-10-26~27, 5회 중앙값(파드 8개는 2026-10-24, 3회 중앙값).</text>
+<text x="24.0" y="70.0" font-size="11" fill="#555" text-anchor="start">칸 하나가 이미지 하나입니다. C = CUDA, V = vLLM, N = NeMo.</text>
+<text x="169.0" y="94.0" font-size="11.5" fill="#222" text-anchor="middle" font-weight="bold">언팩</text>
+<text x="169.0" y="108.0" font-size="10" fill="#555" text-anchor="middle">시간</text>
+<text x="309.0" y="94.0" font-size="11.5" fill="#222" text-anchor="middle" font-weight="bold">디스크</text>
+<text x="309.0" y="108.0" font-size="10" fill="#555" text-anchor="middle">사용량</text>
+<text x="427.0" y="94.0" font-size="11.5" fill="#222" text-anchor="middle" font-weight="bold">큰 파일 읽기</text>
+<text x="427.0" y="108.0" font-size="10" fill="#555" text-anchor="middle">CUDA 라이브러리</text>
+<text x="523.0" y="94.0" font-size="11.5" fill="#222" text-anchor="middle" font-weight="bold">작은 파일 읽기</text>
+<text x="523.0" y="108.0" font-size="10" fill="#555" text-anchor="middle">torch 패키지</text>
+<text x="619.0" y="94.0" font-size="11.5" fill="#222" text-anchor="middle" font-weight="bold">import torch</text>
+<text x="737.0" y="94.0" font-size="11.5" fill="#222" text-anchor="middle" font-weight="bold">이미지 삭제</text>
+<text x="737.0" y="108.0" font-size="10" fill="#555" text-anchor="middle">시간</text>
+<text x="862.0" y="94.0" font-size="11.5" fill="#222" text-anchor="middle" font-weight="bold">파드 8개 뒤</text>
+<text x="862.0" y="108.0" font-size="10" fill="#555" text-anchor="middle">kubelet 남은 메모리</text>
+<text x="125.0" y="122.0" font-size="10" fill="#555" text-anchor="middle">C</text>
+<text x="169.0" y="122.0" font-size="10" fill="#555" text-anchor="middle">V</text>
+<text x="213.0" y="122.0" font-size="10" fill="#555" text-anchor="middle">N</text>
+<text x="265.0" y="122.0" font-size="10" fill="#555" text-anchor="middle">C</text>
+<text x="309.0" y="122.0" font-size="10" fill="#555" text-anchor="middle">V</text>
+<text x="353.0" y="122.0" font-size="10" fill="#555" text-anchor="middle">N</text>
+<text x="427.0" y="122.0" font-size="10" fill="#555" text-anchor="middle">C</text>
+<text x="501.0" y="122.0" font-size="10" fill="#555" text-anchor="middle">V</text>
+<text x="545.0" y="122.0" font-size="10" fill="#555" text-anchor="middle">N</text>
+<text x="597.0" y="122.0" font-size="10" fill="#555" text-anchor="middle">V</text>
+<text x="641.0" y="122.0" font-size="10" fill="#555" text-anchor="middle">N</text>
+<text x="693.0" y="122.0" font-size="10" fill="#555" text-anchor="middle">C</text>
+<text x="737.0" y="122.0" font-size="10" fill="#555" text-anchor="middle">V</text>
+<text x="781.0" y="122.0" font-size="10" fill="#555" text-anchor="middle">N</text>
+<text x="862.0" y="122.0" font-size="10" fill="#555" text-anchor="middle">V</text>
+<text x="92.0" y="152.5" font-size="13" fill="#222" text-anchor="end" font-weight="bold">erofs</text>
+<rect x="104.0" y="128.0" width="42.0" height="40.0" rx="3" fill="#f0efec"/>
+<text x="125.0" y="152.0" font-size="11" fill="#222" text-anchor="middle">−4%</text>
+<rect x="148.0" y="128.0" width="42.0" height="40.0" rx="3" fill="#c8483d"/>
+<text x="169.0" y="152.0" font-size="11" fill="white" text-anchor="middle">+35%</text>
+<rect x="192.0" y="128.0" width="42.0" height="40.0" rx="3" fill="#b9d0ef"/>
+<text x="213.0" y="152.0" font-size="11" fill="#222" text-anchor="middle">−12%</text>
+<rect x="244.0" y="128.0" width="42.0" height="40.0" rx="3" fill="#f0efec"/>
+<text x="265.0" y="152.0" font-size="11" fill="#222" text-anchor="middle">0%</text>
+<rect x="288.0" y="128.0" width="42.0" height="40.0" rx="3" fill="#f0efec"/>
+<text x="309.0" y="152.0" font-size="11" fill="#222" text-anchor="middle">0%</text>
+<rect x="332.0" y="128.0" width="42.0" height="40.0" rx="3" fill="#f0efec"/>
+<text x="353.0" y="152.0" font-size="11" fill="#222" text-anchor="middle">0%</text>
+<rect x="384.0" y="128.0" width="86.0" height="40.0" rx="3" fill="#f0efec"/>
+<text x="427.0" y="152.0" font-size="11" fill="#222" text-anchor="middle">0%</text>
+<rect x="480.0" y="128.0" width="42.0" height="40.0" rx="3" fill="#2f6db5"/>
+<text x="501.0" y="152.0" font-size="11" fill="white" text-anchor="middle">−75%</text>
+<rect x="524.0" y="128.0" width="42.0" height="40.0" rx="3" fill="#2f6db5"/>
+<text x="545.0" y="152.0" font-size="11" fill="white" text-anchor="middle">−76%</text>
+<rect x="576.0" y="128.0" width="42.0" height="40.0" rx="3" fill="#f0efec"/>
+<text x="597.0" y="152.0" font-size="11" fill="#222" text-anchor="middle">+1%</text>
+<rect x="620.0" y="128.0" width="42.0" height="40.0" rx="3" fill="#b9d0ef"/>
+<text x="641.0" y="152.0" font-size="11" fill="#222" text-anchor="middle">−6%</text>
+<rect x="672.0" y="128.0" width="42.0" height="40.0" rx="3" fill="#2f6db5"/>
+<text x="693.0" y="152.0" font-size="11" fill="white" text-anchor="middle">−79%</text>
+<rect x="716.0" y="128.0" width="42.0" height="40.0" rx="3" fill="#2f6db5"/>
+<text x="737.0" y="152.0" font-size="11" fill="white" text-anchor="middle">−96%</text>
+<rect x="760.0" y="128.0" width="42.0" height="40.0" rx="3" fill="#2f6db5"/>
+<text x="781.0" y="152.0" font-size="11" fill="white" text-anchor="middle">−98%</text>
+<rect x="812.0" y="128.0" width="100.0" height="40.0" rx="3" fill="#f2b8b0"/>
+<text x="862.0" y="152.0" font-size="11" fill="#222" text-anchor="middle">−2.16GB</text>
+<text x="92.0" y="194.5" font-size="13" fill="#222" text-anchor="end" font-weight="bold">zfs</text>
+<rect x="104.0" y="170.0" width="42.0" height="40.0" rx="3" fill="#f0efec"/>
+<text x="125.0" y="194.0" font-size="11" fill="#222" text-anchor="middle">+2%</text>
+<rect x="148.0" y="170.0" width="42.0" height="40.0" rx="3" fill="#f0efec"/>
+<text x="169.0" y="194.0" font-size="11" fill="#222" text-anchor="middle">+6%</text>
+<rect x="192.0" y="170.0" width="42.0" height="40.0" rx="3" fill="#f2b8b0"/>
+<text x="213.0" y="194.0" font-size="11" fill="#222" text-anchor="middle">+11%</text>
+<rect x="244.0" y="170.0" width="42.0" height="40.0" rx="3" fill="#2f6db5"/>
+<text x="265.0" y="194.0" font-size="11" fill="white" text-anchor="middle">−34%</text>
+<rect x="288.0" y="170.0" width="42.0" height="40.0" rx="3" fill="#2f6db5"/>
+<text x="309.0" y="194.0" font-size="11" fill="white" text-anchor="middle">−43%</text>
+<rect x="332.0" y="170.0" width="42.0" height="40.0" rx="3" fill="#2f6db5"/>
+<text x="353.0" y="194.0" font-size="11" fill="white" text-anchor="middle">−46%</text>
+<rect x="384.0" y="170.0" width="86.0" height="40.0" rx="3" fill="#f0efec"/>
+<text x="427.0" y="194.0" font-size="11" fill="#222" text-anchor="middle">−4%</text>
+<rect x="480.0" y="170.0" width="42.0" height="40.0" rx="3" fill="#c8483d"/>
+<text x="501.0" y="194.0" font-size="11" fill="white" text-anchor="middle">+32%</text>
+<rect x="524.0" y="170.0" width="42.0" height="40.0" rx="3" fill="#c8483d"/>
+<text x="545.0" y="194.0" font-size="11" fill="white" text-anchor="middle">+46%</text>
+<rect x="576.0" y="170.0" width="42.0" height="40.0" rx="3" fill="#f2b8b0"/>
+<text x="597.0" y="194.0" font-size="11" fill="#222" text-anchor="middle">+25%</text>
+<rect x="620.0" y="170.0" width="42.0" height="40.0" rx="3" fill="#f2b8b0"/>
+<text x="641.0" y="194.0" font-size="11" fill="#222" text-anchor="middle">+22%</text>
+<rect x="672.0" y="170.0" width="42.0" height="40.0" rx="3" fill="#c8483d"/>
+<text x="693.0" y="194.0" font-size="11" fill="white" text-anchor="middle">+104%</text>
+<rect x="716.0" y="170.0" width="42.0" height="40.0" rx="3" fill="#f2b8b0"/>
+<text x="737.0" y="194.0" font-size="11" fill="#222" text-anchor="middle">+11%</text>
+<rect x="760.0" y="170.0" width="42.0" height="40.0" rx="3" fill="#2f6db5"/>
+<text x="781.0" y="194.0" font-size="11" fill="white" text-anchor="middle">−68%</text>
+<rect x="812.0" y="170.0" width="100.0" height="40.0" rx="3" fill="#f0efec"/>
+<text x="862.0" y="194.0" font-size="11" fill="#222" text-anchor="middle">−0.36GB</text>
+<text x="92.0" y="236.5" font-size="13" fill="#222" text-anchor="end" font-weight="bold">devmapper</text>
+<rect x="104.0" y="212.0" width="42.0" height="40.0" rx="3" fill="#f2b8b0"/>
+<text x="125.0" y="236.0" font-size="11" fill="#222" text-anchor="middle">+23%</text>
+<rect x="148.0" y="212.0" width="42.0" height="40.0" rx="3" fill="#f2b8b0"/>
+<text x="169.0" y="236.0" font-size="11" fill="#222" text-anchor="middle">+19%</text>
+<rect x="192.0" y="212.0" width="42.0" height="40.0" rx="3" fill="#c8483d"/>
+<text x="213.0" y="236.0" font-size="11" fill="white" text-anchor="middle">+42%</text>
+<rect x="244.0" y="212.0" width="42.0" height="40.0" rx="3" fill="#f2b8b0"/>
+<text x="265.0" y="236.0" font-size="11" fill="#222" text-anchor="middle">+19%</text>
+<rect x="288.0" y="212.0" width="42.0" height="40.0" rx="3" fill="#f2b8b0"/>
+<text x="309.0" y="236.0" font-size="11" fill="#222" text-anchor="middle">+8%</text>
+<rect x="332.0" y="212.0" width="42.0" height="40.0" rx="3" fill="#f2b8b0"/>
+<text x="353.0" y="236.0" font-size="11" fill="#222" text-anchor="middle">+6%</text>
+<rect x="384.0" y="212.0" width="86.0" height="40.0" rx="3" fill="#c8483d"/>
+<text x="427.0" y="236.0" font-size="11" fill="white" text-anchor="middle">+163%</text>
+<rect x="480.0" y="212.0" width="42.0" height="40.0" rx="3" fill="#c8483d"/>
+<text x="501.0" y="236.0" font-size="11" fill="white" text-anchor="middle">+53%</text>
+<rect x="524.0" y="212.0" width="42.0" height="40.0" rx="3" fill="#c8483d"/>
+<text x="545.0" y="236.0" font-size="11" fill="white" text-anchor="middle">+57%</text>
+<rect x="576.0" y="212.0" width="42.0" height="40.0" rx="3" fill="#c8483d"/>
+<text x="597.0" y="236.0" font-size="11" fill="white" text-anchor="middle">+34%</text>
+<rect x="620.0" y="212.0" width="42.0" height="40.0" rx="3" fill="#c8483d"/>
+<text x="641.0" y="236.0" font-size="11" fill="white" text-anchor="middle">+34%</text>
+<rect x="672.0" y="212.0" width="42.0" height="40.0" rx="3" fill="#2f6db5"/>
+<text x="693.0" y="236.0" font-size="11" fill="white" text-anchor="middle">−36%</text>
+<rect x="716.0" y="212.0" width="42.0" height="40.0" rx="3" fill="#2f6db5"/>
+<text x="737.0" y="236.0" font-size="11" fill="white" text-anchor="middle">−89%</text>
+<rect x="760.0" y="212.0" width="42.0" height="40.0" rx="3" fill="#2f6db5"/>
+<text x="781.0" y="236.0" font-size="11" fill="white" text-anchor="middle">−92%</text>
+<rect x="812.0" y="212.0" width="100.0" height="40.0" rx="3" fill="#f2b8b0"/>
+<text x="862.0" y="236.0" font-size="11" fill="#222" text-anchor="middle">−1.51GB</text>
+<text x="92.0" y="278.5" font-size="13" fill="#222" text-anchor="end" font-weight="bold">blockfile</text>
+<rect x="104.0" y="254.0" width="42.0" height="40.0" rx="3" fill="#f2b8b0"/>
+<text x="125.0" y="278.0" font-size="11" fill="#222" text-anchor="middle">+18%</text>
+<rect x="148.0" y="254.0" width="42.0" height="40.0" rx="3" fill="#f0efec"/>
+<text x="169.0" y="278.0" font-size="11" fill="#222" text-anchor="middle">+8%</text>
+<rect x="192.0" y="254.0" width="42.0" height="40.0" rx="3" fill="#f2b8b0"/>
+<text x="213.0" y="278.0" font-size="11" fill="#222" text-anchor="middle">+18%</text>
+<rect x="244.0" y="254.0" width="42.0" height="40.0" rx="3" fill="#f0efec"/>
+<text x="265.0" y="278.0" font-size="11" fill="#222" text-anchor="middle">+1%</text>
+<rect x="288.0" y="254.0" width="42.0" height="40.0" rx="3" fill="#f2b8b0"/>
+<text x="309.0" y="278.0" font-size="11" fill="#222" text-anchor="middle">+1%</text>
+<rect x="332.0" y="254.0" width="42.0" height="40.0" rx="3" fill="#f2b8b0"/>
+<text x="353.0" y="278.0" font-size="11" fill="#222" text-anchor="middle">+2%</text>
+<rect x="384.0" y="254.0" width="86.0" height="40.0" rx="3" fill="#f0efec"/>
+<text x="427.0" y="278.0" font-size="11" fill="#222" text-anchor="middle">+5%</text>
+<rect x="480.0" y="254.0" width="42.0" height="40.0" rx="3" fill="#b9d0ef"/>
+<text x="501.0" y="278.0" font-size="10" fill="#222" text-anchor="middle">2개 값</text>
+<rect x="524.0" y="254.0" width="42.0" height="40.0" rx="3" fill="#b9d0ef"/>
+<text x="545.0" y="278.0" font-size="10" fill="#222" text-anchor="middle">2개 값</text>
+<rect x="576.0" y="254.0" width="42.0" height="40.0" rx="3" fill="#f2b8b0"/>
+<text x="597.0" y="278.0" font-size="11" fill="#222" text-anchor="middle">+6%</text>
+<rect x="620.0" y="254.0" width="42.0" height="40.0" rx="3" fill="#f2b8b0"/>
+<text x="641.0" y="278.0" font-size="11" fill="#222" text-anchor="middle">+5%</text>
+<rect x="672.0" y="254.0" width="42.0" height="40.0" rx="3" fill="#2f6db5"/>
+<text x="693.0" y="278.0" font-size="11" fill="white" text-anchor="middle">−82%</text>
+<rect x="716.0" y="254.0" width="42.0" height="40.0" rx="3" fill="#2f6db5"/>
+<text x="737.0" y="278.0" font-size="11" fill="white" text-anchor="middle">−97%</text>
+<rect x="760.0" y="254.0" width="42.0" height="40.0" rx="3" fill="#2f6db5"/>
+<text x="781.0" y="278.0" font-size="11" fill="white" text-anchor="middle">−99%</text>
+<rect x="812.0" y="254.0" width="100.0" height="40.0" rx="3" fill="#c8483d"/>
+<text x="862.0" y="278.0" font-size="11" fill="white" text-anchor="middle">−4.31GB</text>
+<rect x="104.0" y="311.0" width="14.0" height="14.0" rx="2" fill="#2f6db5"/>
+<text x="124.0" y="322.0" font-size="11" fill="#222" text-anchor="start">좋음 25% 이상</text>
+<rect x="245.0" y="311.0" width="14.0" height="14.0" rx="2" fill="#b9d0ef"/>
+<text x="265.0" y="322.0" font-size="11" fill="#222" text-anchor="start">좋음 5~25%</text>
+<rect x="375.0" y="311.0" width="14.0" height="14.0" rx="2" fill="#f0efec" stroke="#bbb" stroke-width="1"/>
+<text x="395.0" y="322.0" font-size="11" fill="#222" text-anchor="start">차이 없음</text>
+<rect x="472.0" y="311.0" width="14.0" height="14.0" rx="2" fill="#f2b8b0"/>
+<text x="492.0" y="322.0" font-size="11" fill="#222" text-anchor="start">나쁨 5~25%</text>
+<rect x="602.0" y="311.0" width="14.0" height="14.0" rx="2" fill="#c8483d"/>
+<text x="622.0" y="322.0" font-size="11" fill="#222" text-anchor="start">나쁨 25% 이상</text>
+<text x="104.0" y="348.0" font-size="10.5" fill="#555" text-anchor="start">차이 없음: 시간은 5% 미만이거나 회차 범위가 겹침, 디스크는 1% 미만, 파드 8개는 5% 미만.</text>
+<text x="104.0" y="366.0" font-size="10.5" fill="#555" text-anchor="start">blockfile의 작은 파일 읽기는 회차에 따라 2개 값으로 나뉘었고 두 값 모두 overlayfs보다 짧았습니다.</text>
+</svg>

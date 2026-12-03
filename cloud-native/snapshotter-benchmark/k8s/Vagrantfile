@@ -1,0 +1,60 @@
+# -*- mode: ruby -*-
+# snapshotter-benchmark(2026-10-20 erofs-benchmark 에서 이름 변경. VM 과 VirtualBox 그룹 이름은 그대로) 쿠버네티스 경로 클러스터 erofs-k8s (2026-10-13, 호스트 M4). 루트 CLAUDE.md IP 배정 표 참조.
+#   cp-erofs-k8s  192.168.1.156  컨트롤 플레인. containerd.io(apt) + kubeadm 1.37.0, Calico
+#   w1-erofs-k8s  192.168.1.157  측정 워커. ../vm 의 측정 노드와 같은 런타임(HWE 커널 7.0, containerd 2.4.1, erofs-utils 1.9.4)
+#                                작업 디스크 150GB(writethrough)를 /var/lib/containerd 로. 가상 크기가 150GB 라 VDI 가 그 이상 커지지 않는다.
+# 레지스트리는 ../vm 의 reg-erofs(192.168.1.154)를 같이 쓴다. ssh 포워딩 60282~60283. VirtualBox 그룹 /erofs-benchmark.
+# 캐시 디스크(w1-erofs-cache.vdi)는 C 조건 측정 때 harness 가 w1-erofs 에서 떼어 이 워커 포트 2 에 붙인다(동시에 두 VM 에 못 붙인다).
+
+BOX = "sysnet4admin/Ubuntu-k8s"
+BOX_V = "1.0.0"
+K8S_V = "1.37.0-1.1"
+CTRD_CP = "2.2.3-1~ubuntu.24.04~noble"
+
+def add_disk(vb, name, size_gb, port)
+  path = File.join(Dir.home, "VirtualBox VMs", "erofs-benchmark", "#{name}.vdi")
+  unless File.exist?(path)
+    vb.customize ["createmedium", "disk", "--filename", path, "--size", size_gb * 1024, "--format", "VDI", "--variant", "Standard"]
+    vb.customize ["modifymedium", "disk", path, "--type", "writethrough"]
+  end
+  vb.customize ["storageattach", :id, "--storagectl", "VirtIO Controller", "--port", port, "--device", 0, "--type", "hdd", "--medium", path, "--discard", "on", "--nonrotational", "on"]
+end
+
+Vagrant.configure("2") do |config|
+  config.vm.box = BOX
+  config.vm.box_url = "https://box.kuberneteslab.dev/sysnet4admin/Ubuntu-k8s"
+  config.vm.box_version = BOX_V
+  config.vm.synced_folder ".", "/vagrant", disabled: true
+
+  config.vm.define "cp-erofs-k8s" do |cfg|
+    cfg.vm.provider "virtualbox" do |vb|
+      vb.name = "cp-erofs-k8s"; vb.cpus = 2; vb.memory = 4096
+      vb.customize ["modifyvm", :id, "--groups", "/erofs-benchmark"]
+    end
+    cfg.vm.host_name = "cp-erofs-k8s"
+    cfg.vm.network "private_network", ip: "192.168.1.156"
+    cfg.vm.network "forwarded_port", guest: 22, host: 60282, auto_correct: true, id: "ssh"
+    cfg.vm.provision "shell", path: "k8s_env.sh"
+    cfg.vm.provision "shell", path: "k8s_cp.sh", args: [K8S_V, CTRD_CP]
+  end
+
+  config.vm.define "w1-erofs-k8s" do |cfg|
+    cfg.vm.provider "virtualbox" do |vb|
+      vb.name = "w1-erofs-k8s"; vb.cpus = 8; vb.memory = 16384
+      vb.customize ["modifyvm", :id, "--groups", "/erofs-benchmark"]
+      add_disk(vb, "w1-erofs-k8s-scratch", 150, 1)
+    end
+    cfg.vm.host_name = "w1-erofs-k8s"
+    cfg.vm.network "private_network", ip: "192.168.1.157"
+    cfg.vm.network "forwarded_port", guest: 22, host: 60283, auto_correct: true, id: "ssh"
+    cfg.vm.provision "shell", path: "k8s_env.sh"
+    cfg.vm.provision "shell", inline: "echo MIN_GB=140 > /etc/erofs-scratch.conf"   # 10-23: 120 이면 cache2(120GiB)를 붙인 채 빈 작업 디스크로 부팅할 때 둘 다 골라져 실패
+    cfg.vm.provision "shell", path: "../vm/scratch_format.sh", args: ["install"]
+    cfg.vm.provision "shell", path: "../vm/scratch_format.sh"
+    cfg.vm.provision "shell", path: "../vm/node_kernel.sh", reboot: true
+    cfg.vm.provision "shell", path: "../vm/node_runtime.sh"
+    cfg.vm.provision "file", source: "../harness/erofs-mode-k.sh", destination: "/tmp/erofs-mode-k"
+    cfg.vm.provision "file", source: "../harness/erofs-mode-c.sh", destination: "/tmp/erofs-mode-c"
+    cfg.vm.provision "shell", path: "k8s_worker.sh", args: [K8S_V]
+  end
+end
