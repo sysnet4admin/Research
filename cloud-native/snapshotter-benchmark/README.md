@@ -154,6 +154,41 @@ if I measure again with 2.5.0, I will update this section.
 - overlayfs was not measured on the same night, so the table has no ratios
   against overlayfs.
 
+## Preliminary measurement with zstd layers (2026-12-04, 3 runs)
+
+Some say erofs is very efficient at extracting large layers of several GB. In this study, however, much of the unpack time is gzip
+decompression, which costs both snapshotters the same, so that difference could have been hidden. I therefore recompressed the layers of
+the same images with zstd, which is cheaper to decompress, and compared overlayfs and erofs. This section is a preliminary result from 3 runs;
+5 repeated runs, the other snapshotters, parallel unpack, and the Go converter of containerd 2.5 are left for the next measurement.
+
+- I used the containerd 2.4.1 release binary, and erofs keeps the same mkfs.erofs 1.9.4 settings as before. For the zstd images, each
+  layer was decompressed from gzip and recompressed with zstd level 3; the unpacked tar is the same, so the diff_ids in the config are
+  unchanged (`harness/zstd_convert.py`). Compressed sizes went from 4.90GB to 4.54GB for CUDA, 10.65GB to 8.39GB for vLLM, and 20.03GB
+  to 17.96GB for NeMo.
+- I measured 4 conditions (overlayfs, overlayfs-zst, erofs, erofs-zst) on the same day for 3 rounds, rotating the order each round, and
+  all 48 cells succeeded. Unpack for the 2 gzip conditions was within 4% of the unpack table in the Results section (October).
+
+| Image | Metric | overlayfs | overlayfs-zst | erofs | erofs-zst |
+|---|---|---|---|---|---|
+| CUDA | Unpack (s) | 22.6 (22.4~22.9) | 11.0 (10.8~11.1) | 21.5 (21.5~21.8) | 11.3 (11.1~11.5) |
+| CUDA | containerd CPU (s) | 24.0 (23.9~24.5) | 13.6 (13.3~13.7) | 25.4 (25.2~25.6) | 16.9 (16.6~17.4) |
+| CUDA | Memory consumed during unpack (GiB) | 0.05 (0.04~0.08) | 0.09 (0.09~0.10) | 0.61 (0.58~0.70) | 0.54 (0.50~0.56) |
+| vLLM | Unpack (s) | 82.0 (81.8~83.2) | 39.8 (38.7~39.9) | 111.0 (110.2~115.5) | 77.2 (76.3~80.7) |
+| vLLM | containerd CPU (s) | 89.2 (89.2~90.4) | 49.9 (49.4~51.6) | 129.1 (128.0~134.2) | 98.7 (97.6~102.1) |
+| vLLM | Memory consumed during unpack (GiB) | 0.09 (0.06~0.12) | 0.16 (0.15~0.19) | 0.46 (0.40~0.48) | 0.47 (0.47~0.48) |
+| NeMo | Unpack (s) | 132.8 (131.0~137.5) | 71.2 (70.5~71.9) | 115.0 (114.3~115.7) | 63.4 (62.6~64.5) |
+| NeMo | containerd CPU (s) | 143.6 (140.2~147.9) | 86.3 (85.6~87.7) | 135.9 (133.7~137.7) | 93.3 (93.0~95.5) |
+| NeMo | Memory consumed during unpack (GiB) | 0.13 (0.11~0.15) | 0.17 (0.10~0.17) | 0.30 (0.24~0.32) | 0.21 (0.19~0.23) |
+
+- Switching to zstd shortened unpack by 46~51% on overlayfs and by 30~48% on erofs. Download was also 8~25% shorter (the compressed size
+  was 7~21% smaller).
+- With zstd, the unpack difference of erofs against overlayfs is +3% for CUDA (ranges touch), -11% for NeMo, and +94% for vLLM.
+  Compared with gzip measured the same day (CUDA -5%, NeMo -13%, vLLM +35%), the advantage of erofs did not grow. For vLLM the gap widened: overlayfs got
+  shorter by the decompression cost, while erofs appears to still pay the conversion cost of the entries crowded into one directory.
+- With zstd, containerd CPU was 24% (CUDA) and 8% (NeMo) higher on erofs than on overlayfs, and memory consumed during unpack was
+  also higher on erofs.
+- This measurement does not include parallel unpack (`max_concurrent_unpacks`) or the Go converter of containerd 2.5.
+
 ## Measurement conditions
 
 ### Snapshotters and settings
