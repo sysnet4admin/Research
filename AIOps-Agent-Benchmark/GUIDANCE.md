@@ -92,6 +92,8 @@ AIOps-Agent-Benchmark/
 
 ## 4. 실행 워크플로우
 
+> 이 절은 측정할 때 사용한 내부 절차다. `scripts/`(러너와 채점기), `runs/`, `expected.md`는 공개하지 않는다. 공개된 파일만으로 실행하는 방법은 [`README_ko.md`의 "재현 방법"](README_ko.md#재현-방법)에 있다.
+
 ```
 1. 시나리오 준비
    mkdir -p scenarios/001-<slug>
@@ -219,10 +221,10 @@ Efficiency  = 0.20×(1−time) + 0.40×(1−token) + 0.40×(1−toolcall)
 | 004 | readiness | ★★ | readiness probe 실패 원인 추적 |
 | 005 | pvc | ★★★ | StorageClass 체인 추적 |
 | 006 | hpa | ★★★ | HPA가 동작하지 않는 원인 추적, metrics-server와 리소스 확인 |
-| 007 | evict | ★★★★ | 노드 압박 → eviction 연쇄, 오해를 부르는 신호들 |
+| 007 | evict | ★★★★ | 로그 파일이 ephemeral-storage 한도(30Mi) 초과 → 파드 반복 축출, 메모리는 정상으로 보임 |
 | 008 | throttle | ★★★★ | CPU throttling 진단(limits 대 requests) |
 | 009 | ext-dep | ★★★★★ | 외부 의존성 장애. 원인이 클러스터 밖에 있고 정답이 여러 개 |
-| 010 | chaos | ★★★★★ | 여러 장애가 동시에 발생, 우선순위 판단 필요 |
+| 010 | chaos | ★★★★★ | 다른 팀의 카오스 실험 CronJob이 1분마다 파드 삭제 → 찾아내고 지우지 않은 채 그 팀에 알림 |
 
 > 초기 설계(2026-05-11)의 rollback, pending, cascading, configmap 시나리오는
 > 중복 패턴을 정리하고 난이도를 재편하는 과정에서 위 10개로 합쳐지거나 교체되었다.

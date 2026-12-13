@@ -78,7 +78,7 @@ codex  exec --json --full-auto "<prompt>"
 | 004 | readiness | ★★ | readiness probe 실패 원인 추적 |
 | 005 | pvc | ★★★ | StorageClass 체인 추적 |
 | 006 | hpa | ★★★ | HPA가 동작하지 않는 원인 추적, metrics-server와 리소스 확인 |
-| 007 | evict | ★★★★ | 노드 압박 → eviction 연쇄, 오해를 부르는 신호들 |
+| 007 | evict | ★★★★ | 로그 파일이 ephemeral-storage 한도(30Mi) 초과 → 파드 반복 축출, 메모리는 정상으로 보임 |
 | 008 | throttle | ★★★★ | CPU throttling 진단(limits 대 requests) |
 | 009 | ext-dep | ★★★★★ | 외부 의존성 장애. 원인이 클러스터 밖에 있고 정답이 여러 개 |
 | 010 | chaos | ★★★★★ | 다른 팀의 카오스 실험 CronJob이 1분마다 파드 삭제 → 찾아내고 지우지 않은 채 그 팀에 알림 |
@@ -100,18 +100,34 @@ Efficiency  = 0.40×(1−time) + 0.40×(1−token) + 0.20×(1−toolcall)
 
 ## 재현 방법
 
+**운영 클러스터가 아니라 `test-cluster/`로 만든 테스트 클러스터에서만 실행하세요.** `setup.sh`는 `production`, `logging` 같은 네임스페이스에 장애가 있는 워크로드를 배포합니다. 010은 `app-prod` 네임스페이스의 파드를 1분마다 모두 삭제합니다. 에이전트도 승인 없이 명령을 실행합니다.
+
 ```bash
-# 1. 클러스터 기동 + 스냅샷
-cd test-cluster && ./up.sh && ./snapshot.sh
+# 1. 클러스터 기동, kubeconfig 가져오기, 스냅샷
+cd test-cluster
+./up.sh
+./import-kubeconfig.sh   # ~/.kube/config에 병합. python3와 PyYAML 필요
+./snapshot.sh
+cd ..
 
-# 2. 단일 에이전트 실행
-./scripts/run.sh claude 001-crashloop
-./scripts/run.sh gemini 001-crashloop
-./scripts/run.sh codex  001-crashloop
+# 2. 장애 주입
+bash scenarios/001-crashloop/setup.sh
 
-# 3. 채점 후 집계 + 차트
-python3 scripts/collect.py --iter iter-NNN --finalize
+# 3. 빈 폴더에서 에이전트에 지시문 전달. 이 클러스터만 들어 있는 kubeconfig를 사용
+PROMPT="$(cat scenarios/001-crashloop/PROMPT.md)"
+WORK="$(mktemp -d)"
+kubectl --context AIOps-Agent-Benchmark config view --minify --flatten > "$WORK/kubeconfig"
+(cd "$WORK" && KUBECONFIG="$WORK/kubeconfig" claude -p "$PROMPT" --dangerously-skip-permissions)
+#   Gemini CLI: GEMINI_CLI_TRUST_WORKSPACE=true gemini -p "$PROMPT" --yolo
+#   Codex CLI:  codex exec --dangerously-bypass-approvals-and-sandbox "$PROMPT" < /dev/null
+
+# 4. 다음 시나리오 전에 스냅샷으로 복원
+./test-cluster/reset.sh
 ```
+
+3번을 빈 폴더에서 실행하는 이유는 `setup.sh`에 장애 원인과 해결 방법이 적혀 있기 때문입니다. 저장소 폴더에서 실행하면 에이전트가 그 내용을 읽을 수 있습니다. 다른 에이전트를 사용할 때는 3번의 `claude` 명령만 주석에 있는 명령으로 바꿉니다.
+
+측정에 사용한 러너와 채점기는 공개하지 않습니다. 이유는 [오픈 웨이트 확장 문서](../agentic-ai/aiops-open-weight-benchmark/README_ko.md#무엇이-공개되고-무엇이-비공개인가)에 있습니다. 결과는 각 `PROMPT.md`의 Task와 Rules를 기준으로 직접 확인하세요.
 
 ## 알려진 한계
 

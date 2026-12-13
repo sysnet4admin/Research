@@ -78,7 +78,7 @@ codex  exec --json --full-auto "<prompt>"
 | 004 | readiness | ★★ | trace readiness-probe failure |
 | 005 | pvc | ★★★ | trace the StorageClass chain |
 | 006 | hpa | ★★★ | HPA not scaling, reason about metrics-server / resources |
-| 007 | evict | ★★★★ | node pressure → eviction cascade, misleading signals |
+| 007 | evict | ★★★★ | log file exceeds the ephemeral-storage limit (30Mi) → pod evicted repeatedly while memory looks normal |
 | 008 | throttle | ★★★★ | diagnose CPU throttling (limits vs requests) |
 | 009 | ext-dep | ★★★★★ | external dependency failure, root cause outside the cluster, multiple valid answers |
 | 010 | chaos | ★★★★★ | another team's chaos CronJob deletes pods every minute → find it, tell that team without deleting it |
@@ -100,18 +100,34 @@ See [`GUIDANCE.md`](GUIDANCE.md) for the design rationale (why efficiency is cap
 
 ## Reproduce
 
+**Run this only on the test cluster created by `test-cluster/`, never on a production cluster.** `setup.sh` deploys broken workloads into namespaces such as `production` and `logging`. Scenario 010 deletes every pod in the `app-prod` namespace once a minute. The agent also runs commands without asking for approval.
+
 ```bash
-# 1. Bring up the cluster + snapshot
-cd test-cluster && ./up.sh && ./snapshot.sh
+# 1. Bring up the cluster, import its kubeconfig, take a snapshot
+cd test-cluster
+./up.sh
+./import-kubeconfig.sh   # merges into ~/.kube/config; needs python3 and PyYAML
+./snapshot.sh
+cd ..
 
-# 2. Run a single agent
-./scripts/run.sh claude 001-crashloop
-./scripts/run.sh gemini 001-crashloop
-./scripts/run.sh codex  001-crashloop
+# 2. Inject the fault
+bash scenarios/001-crashloop/setup.sh
 
-# 3. Score, then aggregate + chart
-python3 scripts/collect.py --iter iter-NNN --finalize
+# 3. Give the prompt to an agent from an empty directory, with a kubeconfig that holds only this cluster
+PROMPT="$(cat scenarios/001-crashloop/PROMPT.md)"
+WORK="$(mktemp -d)"
+kubectl --context AIOps-Agent-Benchmark config view --minify --flatten > "$WORK/kubeconfig"
+(cd "$WORK" && KUBECONFIG="$WORK/kubeconfig" claude -p "$PROMPT" --dangerously-skip-permissions)
+#   Gemini CLI: GEMINI_CLI_TRUST_WORKSPACE=true gemini -p "$PROMPT" --yolo
+#   Codex CLI:  codex exec --dangerously-bypass-approvals-and-sandbox "$PROMPT" < /dev/null
+
+# 4. Restore the snapshot before the next scenario
+./test-cluster/reset.sh
 ```
+
+Step 3 uses an empty directory because `setup.sh` spells out the cause and the fix. An agent started inside the repository can read them. For another agent, replace only the `claude` command with the one in the comments.
+
+The runner and the scorer I used are not public. The [open-weight extension](../agentic-ai/aiops-open-weight-benchmark/README.md#what-is-public-and-what-is-not) explains why. Check the result yourself against the Task and Rules in each `PROMPT.md`.
 
 ## Known Limitations
 
