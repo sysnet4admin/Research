@@ -123,7 +123,7 @@ backend-request-header-mod/path-redirect/websocket/listener-isolation),
 ## 6. 산출 구조 (측정/채점/집계/리포트 분리)
 
 ```
-gateway-PoC/
+cloud-native/gateway-poc/
   SCORING.md               # 이 문서. 확정 기준
   rubric.yaml              # graded 항목 레벨/카테고리/합격기준/임계값 (기계 판독, v3)
   measurement/             # 측정 하네스 → round-N.json(원시 결과+메타)

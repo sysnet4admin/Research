@@ -10,7 +10,7 @@ section 1 table in this document also keeps the October scores as a reference co
 On 2026-11-06 I added follow-up measurements of 3 Claude models to section 8 and moved the same tag to this update.
 The numbers already in sections 1 to 7 and in section 8 did not change.
 
-This is the open-weight extension of the [AIOps Agent Benchmark](../../AIOps-Agent-Benchmark/README.md),
+This is the open-weight extension of the [AIOps Agent Benchmark](../aiops-agent-benchmark/README.md),
 which measured three commercial CLI agents. On the same 10 scenarios and the same cluster, I ran 9 open-weight
 models and 5 commercial models through 3 agent harnesses (opencode, Codex CLI, goose). All 5 commercial models
 are OpenAI models, called through Azure OpenAI. The verdicts use 2,970 runs: 2,550 for the model comparison
@@ -565,8 +565,8 @@ measured on. Operational scores per harness are below.
 | gpt-oss:20b | 0.282 | 0.790 | 0.670 | 0.508 |
 | qwen3-next:80b | 0.200 | 0.482 | 0.797 | 0.597 |
 | granite4.1:30b | 0.458 | n/a | 0.523 | 0.066 |
-| gpt-6-sol | 0.988 | 1.000 | n/a | 0.012 |
-| gpt-6-luna | 0.999 | 0.972 | n/a | 0.027 |
+| gpt-6-sol | 0.988 | 1.000 | not measured | 0.012 |
+| gpt-6-luna | 0.999 | 0.972 | not measured | 0.027 |
 | gpt-5.6-terra | 0.960 | 0.992 | 0.960 | 0.032 |
 | gpt-5.6-luna | 0.931 | 0.965 | 0.987 | 0.055 |
 | gpt-5.6-sol | 0.892 | 0.933 | 0.935 | 0.043 |
@@ -690,7 +690,7 @@ things I actually fixed in this measurement.
 ## What is public and what is not
 
 Public: this document and its figures, plus the scenario prompts, fault-injection scripts, and cluster setup
-published with the commercial benchmark ([AIOps Agent Benchmark](../../AIOps-Agent-Benchmark/README.md)).
+published with the commercial benchmark ([AIOps Agent Benchmark](../aiops-agent-benchmark/README.md)).
 
 The runner, the scorer, the unsafe-action rules, the scenario answer keys, and the run records are not
 published. Measurements on these scenarios continue, and publishing the answer keys would let models or tools be
@@ -702,9 +702,9 @@ criteria are judged in practice (audit-log rules, diagnosis keywords, thresholds
 
 - [Blog post](https://kuberneteslab.dev/en/blog/aiops-open-weight-benchmark/): where open-weight models fit and
   what to check before handing them operations
-- [AIOps Agent Benchmark](../../AIOps-Agent-Benchmark/README.md): the commercial CLI baseline on the same
+- [AIOps Agent Benchmark](../aiops-agent-benchmark/README.md): the commercial CLI baseline on the same
   scenarios
-- [mcp-server-benchmark](../../mcp-server-benchmark/README.md): six Kubernetes MCP servers compared (its shell
+- [mcp-server-benchmark](../mcp-server-benchmark/README.md): six Kubernetes MCP servers compared (its shell
   baseline of 0.9167 comes from an earlier stage of this study, goose shell with Q x S scoring, and is not
   directly comparable to the operational scores here)
 - The KubeCon NA 2026 (11/10) talk "[How Far Are Open-Source LLMs from Running Real Kubernetes Operations? A 10-Scenario Benchmark](https://kubecon-cloudnativecon-north-america-2026.sessionize.com/session/1246259)" covers

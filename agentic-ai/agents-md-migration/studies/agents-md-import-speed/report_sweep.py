@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str((HERE.parents[2] / "AIOps-Agent-Benchmark" / "scripts")))
+sys.path.insert(0, str((HERE.parents[3] / "agentic-ai/aiops-agent-benchmark" / "scripts")))
 from collect import parse_claude_raw
 
 RUNS = HERE / "runs"

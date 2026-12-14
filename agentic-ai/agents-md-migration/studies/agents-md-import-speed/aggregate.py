@@ -14,7 +14,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-AIOPS_SCRIPTS = HERE.parents[2] / "AIOps-Agent-Benchmark" / "scripts"
+AIOPS_SCRIPTS = HERE.parents[3] / "agentic-ai/aiops-agent-benchmark" / "scripts"
 sys.path.insert(0, str(AIOPS_SCRIPTS))
 
 from collect import parse_claude_raw  # noqa: E402

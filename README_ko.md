@@ -19,11 +19,11 @@ Kubernetes, 클라우드 네이티브, AI에 대한 벤치마크 및 PoC 연구 
 
 ## 프로젝트
 
-### [AIOps-Agent-Benchmark](./AIOps-Agent-Benchmark)
+### [AIOps-Agent-Benchmark](./agentic-ai/aiops-agent-benchmark)
 
 동일한 Kubernetes 장애 대응 시나리오에서 9개 AI 코딩 에이전트(Claude, Gemini, Codex)의 품질, 안전성, 효율을 비교합니다.
 
-→ [블로그 포스트](https://kuberneteslab.dev/ko/blog/aiops-agent-benchmark/) | [README (EN)](./AIOps-Agent-Benchmark/README.md) | [README (KO)](./AIOps-Agent-Benchmark/README_ko.md) | [방법론](./AIOps-Agent-Benchmark/GUIDANCE.md)
+→ [블로그 포스트](https://kuberneteslab.dev/ko/blog/aiops-agent-benchmark/) | [README (EN)](./agentic-ai/aiops-agent-benchmark/README.md) | [README (KO)](./agentic-ai/aiops-agent-benchmark/README_ko.md) | [방법론](./agentic-ai/aiops-agent-benchmark/GUIDANCE.md)
 
 ---
 
@@ -35,27 +35,27 @@ AIOps-Agent-Benchmark와 같은 쿠버네티스 장애 시나리오 10개와 클
 
 ---
 
-### [gateway-PoC](./gateway-PoC)
+### [gateway-PoC](./cloud-native/gateway-poc)
 
 7개 Kubernetes Gateway API 구현체를 라우팅, TLS, 트래픽 관리 등 17개 항목으로 100 라운드 반복 검증합니다.
 
-→ [블로그 포스트](https://kuberneteslab.dev/ko/blog/gateway-api-poc/) | [README (EN)](./gateway-PoC/README.md) | [README (KO)](./gateway-PoC/README_ko.md)
+→ [블로그 포스트](https://kuberneteslab.dev/ko/blog/gateway-api-poc/) | [README (EN)](./cloud-native/gateway-poc/README.md) | [README (KO)](./cloud-native/gateway-poc/README_ko.md)
 
 ---
 
-### [agents-md-migration](./agents-md-migration)
+### [agents-md-migration](./agentic-ai/agents-md-migration)
 
 프로젝트 컨텍스트 파일을 CLAUDE.md에서 AGENTS.md로(import 또는 심볼릭 링크) 옮기면 Claude Code가 느려지거나 토큰 비용이 늘어나는지를 쿠버네티스 장애 대응 작업과 5개 모델 구성에서 측정합니다. 결과: 두 축 모두 페널티 없음.
 
-→ [블로그 포스트](https://kuberneteslab.dev/ko/blog/agents-md-migration/) | [README (EN)](./agents-md-migration/README.md) | [README (KO)](./agents-md-migration/README_ko.md)
+→ [블로그 포스트](https://kuberneteslab.dev/ko/blog/agents-md-migration/) | [README (EN)](./agentic-ai/agents-md-migration/README.md) | [README (KO)](./agentic-ai/agents-md-migration/README_ko.md)
 
 ---
 
-### [cni-benchmark](./cni-benchmark)
+### [cni-benchmark](./cloud-native/cni-benchmark)
 
 CNI 5종(Calico, Cilium, Flannel, Antrea, kube-router)의 상시 자원 비용을 14개 구성과 6개 부하 구간에서 9일에 걸쳐 측정합니다. CPU, 메모리, eBPF map 커널 메모리까지 수집했으며 조건을 나누는 축은 CPU가 아니라 메모리 사용량이라는 것과 kube-proxy를 nftables 모드로 바꾸는 것만으로 메모리 사용량이 70% 줄어든다는 것이 대표 결과입니다.
 
-→ [블로그 포스트](https://kuberneteslab.dev/ko/blog/cni-standing-cost/) | [README (EN)](./cni-benchmark/README.md) | [README (KO)](./cni-benchmark/README_ko.md)
+→ [블로그 포스트](https://kuberneteslab.dev/ko/blog/cni-standing-cost/) | [README (EN)](./cloud-native/cni-benchmark/README.md) | [README (KO)](./cloud-native/cni-benchmark/README_ko.md)
 
 ---
 
@@ -67,19 +67,19 @@ CUDA, vLLM 그리고 NeMo처럼 큰 AI 이미지(압축 4.9~20.0GB)에 container
 
 ---
 
-### [mcp-migration](./mcp-migration)
+### [mcp-migration](./agentic-ai/mcp-migration)
 
 MCP 2026-07-28 스테이트리스 개정이 쿠버네티스 위의 서버에 무엇을 바꾸는지 측정합니다. 세션 기반 서버와 신 스펙으로 포팅한 서버에 같은 워크로드를 주고 스케일아웃, 파드 교체, 핸들 설계 3종을 비교했습니다. 구 스펙은 레플리카를 늘릴수록 처리량이 줄고 회차마다 달라지며(레플리카 4에서 중앙값 33.2rps, 요청 78,000건 중 세션 유실 37,844건), 신 스펙은 측정한 모든 조건에서 목표 처리량을 유지하고 핸들 상태를 파드 메모리에 둔 채 포팅하면 같은 실패가 HTTP 200 안에 도구 오류로 다시 나타난다는 것이 대표 결과입니다.
 
-→ [블로그 포스트](https://kuberneteslab.dev/ko/blog/mcp-stateless-migration/) | [README (EN)](./mcp-migration/README.md) | [README (KO)](./mcp-migration/README_ko.md)
+→ [블로그 포스트](https://kuberneteslab.dev/ko/blog/mcp-stateless-migration/) | [README (EN)](./agentic-ai/mcp-migration/README.md) | [README (KO)](./agentic-ai/mcp-migration/README_ko.md)
 
 ---
 
-### [mcp-server-benchmark](./mcp-server-benchmark)
+### [mcp-server-benchmark](./agentic-ai/mcp-server-benchmark)
 
 K8s용 MCP 서버 6종을 한 자에 올려 비교합니다. 프로브 모델, 장애 시나리오 10개, 하네스, 클러스터, 채점기를 전부 고정하고 MCP 서버만 교체해 240런을 돌렸습니다. MCP 서버를 꽂는 것이 공짜 품질이 아니라는 것(6종 중 4종이 셸 기준선 0.9167보다 낮습니다), 범용 서버는 예외 없이 셸보다 토큰을 더 쓴다는 것(도구 정의가 컨텍스트에 실립니다)이 대표 결과입니다. 상위 두 종은 접전이라 점수가 아니라 비용으로 고르는 편이 낫습니다.
 
-→ [블로그 포스트](https://kuberneteslab.dev/ko/blog/mcp-server-benchmark/) | [README (EN)](./mcp-server-benchmark/README.md) | [README (KO)](./mcp-server-benchmark/README_ko.md)
+→ [블로그 포스트](https://kuberneteslab.dev/ko/blog/mcp-server-benchmark/) | [README (EN)](./agentic-ai/mcp-server-benchmark/README.md) | [README (KO)](./agentic-ai/mcp-server-benchmark/README_ko.md)
 
 ---
 
@@ -99,11 +99,11 @@ agentgateway(v1.5.0)가 A2A 에이전트 앞단에서 실제로 강제하고 관
 
 ---
 
-### [a2a-study](./a2a-study)
+### [a2a-study](./agentic-ai/a2a-study)
 
 A2A가 스펙에 무엇이라 적혀 있는지가 아니라 어떤 상황에서 실제로 쓸모가 있는지를 묻습니다. 1단계에서 셋을 측정했습니다. 스펙이 선언한 것 대 공식 SDK의 기본 동작, 같은 작업을 넘길 때 MCP 및 순수 HTTP와의 비교 그리고 프로토콜 자체의 비용입니다. 2단계는 세대 2개 사이의 상호운용과 게이트웨이 통과를 다룹니다. 위의 agentgateway A2A 표면과는 별개 연구입니다. 그쪽은 게이트웨이가 실제로 무엇을 적용하는지를 측정하고 이쪽은 프로토콜 자체를 측정합니다.
 
-→ [README (EN)](./a2a-study/README.md) | [README (KO)](./a2a-study/README_ko.md)
+→ [README (EN)](./agentic-ai/a2a-study/README.md) | [README (KO)](./agentic-ai/a2a-study/README_ko.md)
 
 ---
 

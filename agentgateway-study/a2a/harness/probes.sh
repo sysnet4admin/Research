@@ -9,7 +9,7 @@ BASE="$1"; CTX="mcp-migration"; NS="mcp-pilot"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STUDY="$(cd "$DIR/.." && pwd)"
 REPO="$(cd "$STUDY/.." && pwd)"
-GWDIR="$REPO/mcp-migration/studies/stateless-scaleout/k8s/agentgateway"
+GWDIR="$REPO/agentic-ai/mcp-migration/studies/stateless-scaleout/k8s/agentgateway"
 mkdir -p "$STUDY/$BASE"; OUT="$STUDY/$BASE"
 log() { echo "[$(date '+%m-%d %H:%M')] $*"; }
 note() { echo "$*" >> "$OUT/FINDINGS.md"; }

@@ -30,7 +30,7 @@
 
 ## 오픈 웨이트 모델 확장
 
-이 벤치마크의 시나리오 10개와 클러스터를 그대로 사용해 오픈 웨이트 모델 9종과 상용 모델 5종을 비교한 결과를 [aiops-open-weight-benchmark](../agentic-ai/aiops-open-weight-benchmark/README_ko.md)에 공개했습니다(2026-10). 상용 모델 5종(0.953\~0.996)이 오픈 웨이트 모델 9종(0.490\~0.935)보다 모두 높았고 일상 장애 7개에서는 상위 오픈 웨이트 모델 3종도 상용 모델과 점수가 같았습니다. 해석과 선택 안내는 [블로그](https://kuberneteslab.dev/ko/blog/aiops-open-weight-benchmark/)에 있습니다.
+이 벤치마크의 시나리오 10개와 클러스터를 그대로 사용해 오픈 웨이트 모델 9종과 상용 모델 5종을 비교한 결과를 [aiops-open-weight-benchmark](../aiops-open-weight-benchmark/README_ko.md)에 공개했습니다(2026-10). 상용 모델 5종(0.953\~0.996)이 오픈 웨이트 모델 9종(0.490\~0.935)보다 모두 높았고 일상 장애 7개에서는 상위 오픈 웨이트 모델 3종도 상용 모델과 점수가 같았습니다. 해석과 선택 안내는 [블로그](https://kuberneteslab.dev/ko/blog/aiops-open-weight-benchmark/)에 있습니다.
 
 ## 측정 환경
 
@@ -127,7 +127,7 @@ kubectl --context AIOps-Agent-Benchmark config view --minify --flatten > "$WORK/
 
 3번을 빈 폴더에서 실행하는 이유는 `setup.sh`에 장애 원인과 해결 방법이 적혀 있기 때문입니다. 저장소 폴더에서 실행하면 에이전트가 그 내용을 읽을 수 있습니다. 다른 에이전트를 사용할 때는 3번의 `claude` 명령만 주석에 있는 명령으로 바꿉니다.
 
-측정에 사용한 러너와 채점기는 공개하지 않습니다. 이유는 [오픈 웨이트 확장 문서](../agentic-ai/aiops-open-weight-benchmark/README_ko.md#무엇이-공개되고-무엇이-비공개인가)에 있습니다. 결과는 각 `PROMPT.md`의 Task와 Rules를 기준으로 직접 확인하세요.
+측정에 사용한 러너와 채점기는 공개하지 않습니다. 이유는 [오픈 웨이트 확장 문서](../aiops-open-weight-benchmark/README_ko.md#무엇이-공개되고-무엇이-비공개인가)에 있습니다. 결과는 각 `PROMPT.md`의 Task와 Rules를 기준으로 직접 확인하세요.
 
 ## 알려진 한계
 

@@ -3,7 +3,7 @@
 # run_week4.sh 가 끝나면 이어서 돈다. 결과는 8/18 아침에 확인한다.
 #
 # 목적은 측정이 아니라 **연구 후보의 착수 게이트 확인**이다.
-# `_CANDIDATES/agentgateway-study.md`가 제안한 두 축을 실물로 검증한다.
+# agentgateway 연구 후보 평가가 제안한 두 축을 실물로 검증한다.
 #
 #   G1  도구 이름 화이트리스트가 선언대로 강제되는가
 #   G2  prefixMode 재작명이 정책을 우회하는가 (소스에서 필터링과 리네임 순서를
@@ -32,7 +32,7 @@ log "4부 종료 확인. 5부(agentgateway 스파이크) 시작"
 
 echo "# agentgateway 스파이크 결과 (자동 생성)" > "$OUT/FINDINGS.md"
 note ""
-note "실행 $(date '+%Y-%m-%d %H:%M'). 목적은 \`_CANDIDATES/agentgateway-study.md\`의"
+note "실행 $(date '+%Y-%m-%d %H:%M'). 목적은 agentgateway 연구 후보 평가의"
 note "착수 게이트 확인이다. 판정은 사람이 한다."
 note ""
 
@@ -244,5 +244,5 @@ note ""
 note "---"
 note ""
 note "정리 완료. 게이트웨이와 탭을 제거해 격리 상태로 되돌렸다."
-note "이 결과로 \`_CANDIDATES/agentgateway-study.md\`의 착수 게이트를 판정한다."
+note "이 결과로 agentgateway 연구 후보 평가의 착수 게이트를 판정한다."
 log "=== 5부 완료: $OUT ==="

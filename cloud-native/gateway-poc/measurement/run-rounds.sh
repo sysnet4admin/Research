@@ -57,4 +57,4 @@ done
 echo ""
 echo "########## 종료 $(date). 총 $(count_rounds)라운드 ##########"
 ( cd "$SCRIPTS" && ./finalize.sh ) >/dev/null 2>&1 || true
-echo "최종 리포트: gateway-PoC/metrics/report.html, README_tables.md"
+echo "최종 리포트: cloud-native/gateway-poc/metrics/report.html, README_tables.md"

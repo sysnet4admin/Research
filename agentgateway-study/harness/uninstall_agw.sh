@@ -6,7 +6,7 @@ set -euo pipefail
 CTX="aaif-benchmark"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-kubectl --context $CTX delete -f "$DIR/../../mcp-migration/studies/stateless-scaleout/k8s/agentgateway/gateway.yaml" --ignore-not-found
+kubectl --context $CTX delete -f "$DIR/../../agentic-ai/mcp-migration/studies/stateless-scaleout/k8s/agentgateway/gateway.yaml" --ignore-not-found
 helm --kube-context $CTX uninstall agentgateway -n agentgateway-system 2>/dev/null || true
 helm --kube-context $CTX uninstall agentgateway-crds -n agentgateway-system 2>/dev/null || true
 kubectl --context $CTX delete namespace agentgateway-system --ignore-not-found

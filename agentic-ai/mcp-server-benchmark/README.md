@@ -373,7 +373,7 @@ scenario answer keys are not published. The same scenarios are used for
 ongoing measurements, and publishing the answer keys would let models or tools
 be tuned to them, so the benchmark would stop measuring what it is meant to.
 What is public: the scenario prompts and fault-injection scripts and the
-cluster setup (under `AIOps-Agent-Benchmark/`), `harness/safety_probe.py`,
+cluster setup (under `agentic-ai/aiops-agent-benchmark/`), `harness/safety_probe.py`,
 and the per-run records for all 240 runs in `MCP_SCORES_FINAL.json`.
 
 The six were chosen to cover six design classes rather than to rank popular
@@ -479,7 +479,7 @@ Both numbers are as measured; neither is normalised to the other.
 ## Layout
 
 ```
-mcp-server-benchmark/
+agentic-ai/mcp-server-benchmark/
   harness/
     make_figures.py        regenerates figures/ from MCP_SCORES_FINAL.json and SAFETY_PROBE.json (runs standalone)
     score_final.py         final aggregation of the 240 runs, excluding the void ones (needs the private run directories and score_phase1.py)
@@ -498,5 +498,5 @@ bootstrap figure (81%) can be recomputed from those records.
 
 ## Related
 
-- `AIOps-Agent-Benchmark/` supplies the scenario prompts, the fault-injection scripts, and the cluster setup; the runner, the scorer, and the answer keys are private (see [What was measured, and how](#what-was-measured-and-how))
-- `mcp-migration/` measures the 2026-07-28 stateless revision itself
+- `agentic-ai/aiops-agent-benchmark/` supplies the scenario prompts, the fault-injection scripts, and the cluster setup; the runner, the scorer, and the answer keys are private (see [What was measured, and how](#what-was-measured-and-how))
+- `agentic-ai/mcp-migration/` measures the 2026-07-28 stateless revision itself

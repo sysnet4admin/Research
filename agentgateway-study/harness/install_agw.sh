@@ -23,7 +23,7 @@ helm --kube-context $CTX upgrade -i agentgateway oci://cr.agentgateway.dev/chart
   --namespace agentgateway-system --version "$AGW_VER" --wait
 
 echo "==> Gateway (agentgateway class) + backends + routes"
-kubectl --context $CTX apply -f "$DIR/../../mcp-migration/studies/stateless-scaleout/k8s/agentgateway/gateway.yaml"
+kubectl --context $CTX apply -f "$DIR/../../agentic-ai/mcp-migration/studies/stateless-scaleout/k8s/agentgateway/gateway.yaml"
 
 echo "==> Gateway 주소 대기 (MetalLB)"
 for i in $(seq 1 30); do

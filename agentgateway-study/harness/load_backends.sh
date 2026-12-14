@@ -10,7 +10,7 @@ MCP_VER="${1:-2.0.0}"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STUDY="$(cd "$DIR/.." && pwd)"
 REPO="$(cd "$STUDY/.." && pwd)"
-IMAGES="$REPO/mcp-migration/studies/stateless-scaleout/images"
+IMAGES="$REPO/agentic-ai/mcp-migration/studies/stateless-scaleout/images"
 CLUSTER="$STUDY/test-cluster"
 
 if ! docker info >/dev/null 2>&1; then

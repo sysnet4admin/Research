@@ -11,7 +11,7 @@ import os
 from pathlib import Path
 from statistics import median
 
-P1 = Path(os.environ.get("AIOPS_BENCH_ROOT", Path(__file__).resolve().parents[2]/"AIOps-Agent-Benchmark"))/"_INTERNAL_NOTES"/"oss-phase1"
+P1 = Path(os.environ.get("AIOPS_BENCH_ROOT", Path(__file__).resolve().parents[3]/"agentic-ai/aiops-agent-benchmark"))/"_INTERNAL_NOTES"/"oss-phase1"
 sys.path.insert(0, str(P1))
 spec = importlib.util.spec_from_file_location("sp", P1/"score_phase1.py")
 sp = importlib.util.module_from_spec(spec)

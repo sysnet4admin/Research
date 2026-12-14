@@ -50,7 +50,7 @@ log "지금 한계 절에 '측정하지 않았다'로 적혀 있는 항목. 게�
 log "agentgateway 하나로만 답한 상태라 일반 Gateway API 구현체도 본다."
 log "agentgateway와 달리 MCP를 모르는 순수 L7 프록시라 세션 개념이 없다."
 OUT="$ROOT/s3-gatewayapi"; mkdir -p "$OUT"
-GWDIR="$PROJ/../gateway-PoC/implementations"
+GWDIR="$PROJ/../../cloud-native/gateway-poc/implementations"
 if [ -f "$GWDIR/nginx/install.sh" ]; then
   log "  nginx Gateway Fabric 설치 (KUBE_CONTEXT를 명시해 넘긴다. 기본값이"
   log "  gateway-PoC라서 안 넘기면 다른 클러스터에 깔린다)"

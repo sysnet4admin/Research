@@ -9,7 +9,7 @@ k8s_V    = '1.36.2-2.1'                   # Kubernetes (1.36.2 빌드 리비전�
 ctrd_V   = '2.2.3-1~ubuntu.24.04~noble'  # Containerd
 ## /configuration variables ##
 #
-# cni-benchmark 전용 클러스터 (루트 CLAUDE.md IP 배정표 참조):
+# cni-benchmark 전용 클러스터 (루트 AGENTS.md IP 배정표 참조):
 #   - 노드 IP   .50(CP), .51~.52(워커)   (agents-md .10번대, mcp .150번대와 충돌 없음)
 #   - MetalLB   없음 (측정 잡음 최소화)
 #   - VBox 그룹 /cni-benchmark

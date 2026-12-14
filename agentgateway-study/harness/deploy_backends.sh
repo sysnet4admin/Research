@@ -7,7 +7,7 @@ set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STUDY="$(cd "$DIR/.." && pwd)"
 REPO="$(cd "$STUDY/.." && pwd)"
-K8SDIR="$REPO/mcp-migration/studies/stateless-scaleout/k8s"
+K8SDIR="$REPO/agentic-ai/mcp-migration/studies/stateless-scaleout/k8s"
 CTX="aaif-benchmark"
 
 kubectl --context "$CTX" create namespace mcp-pilot --dry-run=client -o yaml \

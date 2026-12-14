@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 정식 v1.6.0 재측정(2026-10-06, _QUEUE Q10). cfp_0928.sh 의 최소 델타 사본: PHASE=B 의 대상 버전만 AGW_NEW(기본 v1.6.0)로 바꿨다.
+# 정식 v1.6.0 재측정(2026-10-06). cfp_0928.sh 의 최소 델타 사본: PHASE=B 의 대상 버전만 AGW_NEW(기본 v1.6.0)로 바꿨다.
 # 판정 형식을 따르고 백엔드를 실제 쿠버네티스 MCP 서버(kmcp)로 바꾼 사본이다.
 #
 #   PHASE=A  v1.5.0 그대로. 측정 1 의 mcpAuthorization 셀, HTTP 계층 대조(수용되고 무효 예상),

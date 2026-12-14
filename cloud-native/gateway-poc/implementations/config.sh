@@ -4,7 +4,7 @@
 
 set -euo pipefail
 
-# kubectl/helm 대상 컨텍스트 (CLAUDE.md: 항상 --context 명시)
+# kubectl/helm 대상 컨텍스트 (AGENTS.md: 항상 --context 명시)
 KUBE_CONTEXT="${KUBE_CONTEXT:-gateway-PoC}"
 
 # Gateway API target (SCORING.md 9장)

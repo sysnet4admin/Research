@@ -8,7 +8,7 @@ This study measures the distance between what the documentation says and what
 is actually enforced and observed when [agentgateway](https://agentgateway.dev)
 fronts an A2A (Agent2Agent protocol) backend on Kubernetes. It is the third
 round of the same question I asked of
-[Gateway API implementations](../../gateway-PoC/) and of
+[Gateway API implementations](../../cloud-native/gateway-poc/) and of
 [agentgateway's MCP surface](../README.md): a declared capability is
 not the same thing as an enforced one.
 
@@ -255,7 +255,7 @@ No reading changed between the rounds.
 Everything ran on the `aaif-benchmark` cluster (Kubernetes v1.37.0, built
 by `../test-cluster/`) with the gateway install scripts in
 `../harness/`. The v1.4.1 round used the
-[mcp-migration](../../mcp-migration/) cluster. The A2A-specific pieces are here:
+[mcp-migration](../../agentic-ai/mcp-migration/) cluster. The A2A-specific pieces are here:
 
 - `k8s/server.py`: minimal A2A echo agent (stdlib only; card format
   switchable via `CARD_FORMAT` env; reflects received headers into the

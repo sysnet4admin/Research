@@ -331,7 +331,7 @@ mcp-kubernetes-ro)은 전부 `mark3labs/mcp-go` v1.0.0-beta.1 아래 버전인�
 공개하지 않는다. 같은 시나리오로 측정을 이어 가고 있어서 정답지를 공개하면
 모델이나 도구가 거기에 맞춰질 수 있고 그러면 벤치마크가 재려는 것을 재지 못하게
 된다. 공개한 것은 시나리오 지시문과 장애 셋업 스크립트, 클러스터 구성
-(`AIOps-Agent-Benchmark/` 아래), `harness/safety_probe.py` 그리고 240런 전체의
+(`agentic-ai/aiops-agent-benchmark/` 아래), `harness/safety_probe.py` 그리고 240런 전체의
 실행별 기록(`MCP_SCORES_FINAL.json`)이다.
 
 6종은 인기 순위가 아니라 설계 6계급을 덮도록 골랐다.
@@ -418,7 +418,7 @@ mcp-kubernetes-ro)은 전부 `mark3labs/mcp-go` v1.0.0-beta.1 아래 버전인�
 ## 구성
 
 ```
-mcp-server-benchmark/
+agentic-ai/mcp-server-benchmark/
   harness/
     make_figures.py        MCP_SCORES_FINAL.json과 SAFETY_PROBE.json에서 figures/ 재생성 (단독 실행 가능)
     score_final.py         무효분을 뺀 240런 최종 집계 (비공개 런 디렉터리와 score_phase1.py 필요)
@@ -437,5 +437,5 @@ mcp-server-benchmark/
 
 ## 관련
 
-- `AIOps-Agent-Benchmark/`: 시나리오 지시문, 장애 셋업 스크립트, 클러스터 구성을 대준다. 러너, 채점기, 정답지는 비공개다([무엇을 어떻게 측정했는가](#무엇을-어떻게-측정했는가))
-- `mcp-migration/`: 2026-07-28 스테이트리스 스펙 자체를 측정한다
+- `agentic-ai/aiops-agent-benchmark/`: 시나리오 지시문, 장애 셋업 스크립트, 클러스터 구성을 대준다. 러너, 채점기, 정답지는 비공개다([무엇을 어떻게 측정했는가](#무엇을-어떻게-측정했는가))
+- `agentic-ai/mcp-migration/`: 2026-07-28 스테이트리스 스펙 자체를 측정한다

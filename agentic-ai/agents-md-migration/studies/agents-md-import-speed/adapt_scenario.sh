@@ -14,7 +14,7 @@ SLUG="${1:?Usage: $0 <scenario-slug> <output-dir>}"
 OUT_DIR="${2:?Usage: $0 <scenario-slug> <output-dir>}"
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-AIOPS_SCENARIOS="$HERE/../../../AIOps-Agent-Benchmark/scenarios"
+AIOPS_SCENARIOS="$HERE/../../../aiops-agent-benchmark/scenarios"
 SRC_DIR="$AIOPS_SCENARIOS/$SLUG"
 
 OLD_CTX="AIOps-Agent-Benchmark"

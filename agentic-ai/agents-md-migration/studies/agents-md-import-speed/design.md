@@ -6,7 +6,7 @@
 
 ## 0. 전제: AIOps 하네스는 컨텍스트를 막는다. 이 연구는 반대로 넣는다
 
-`../../../AIOps-Agent-Benchmark/scripts/run.sh`는 에이전트를 `/tmp/claude-<iter>`에서 돌린다.
+`../../../aiops-agent-benchmark/scripts/run.sh`는 에이전트를 `/tmp/claude-<iter>`에서 돌린다.
 AIOps의 목적은 프로젝트 CLAUDE.md가 안 읽히게 하는 것이다. 빈 tmp 디렉토리에서 실행해 순수한
 에이전트 능력만 잰다(run.sh 63번째 줄 주석: "프로젝트 컨텍스트 파일(CLAUDE.md 등) 차단").
 

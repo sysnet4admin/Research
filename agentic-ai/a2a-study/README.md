@@ -195,7 +195,7 @@ repository holds measurements only.
 None of the three puts a gateway (a proxy) in front of the agent; all call it
 directly. What a gateway does and does not do to
 the A2A surface is in [the A2A section of the agentgateway
-study](../agentgateway-study/a2a/README.md). In short it rewrites and observes but
+study](../../agentgateway-study/a2a/README.md). In short it rewrites and observes but
 enforces nothing. The finding that a card advertising both generations keeps the
 backend's own address in its v0.3 field, letting older clients bypass the gateway,
 is also there.

@@ -30,7 +30,9 @@ Vagrant.configure("2") do |config|
       vb.cpus = 2
       vb.memory = 4096
       vb.customize ["modifyvm", :id, "--groups", "/erofs-benchmark"]
-      add_disk(vb, "reg-erofs-data", 60, 1)
+      # 2026-12-04: 60GB 디스크(reg-erofs-data)가 차서 독립 디스크 reg-erofs-data2(120GB)로 바꿨다. 이 줄이 예전 이름이면
+      # vagrant up 때마다 예전 디스크가 포트 1 에 다시 붙는다(12-04 12:51 실제로 일어났다). 예전 디스크는 스냅샷 base-1002 가 쓴다.
+      add_disk(vb, "reg-erofs-data2", 120, 1)
     end
     cfg.vm.host_name = "reg-erofs"
     cfg.vm.network "private_network", ip: "192.168.1.154"

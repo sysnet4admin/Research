@@ -9,7 +9,7 @@ k8s_V    = '1.36.2-2.1'                   # Kubernetes (1.36.2 빌드 리비전�
 ctrd_V   = '2.2.3-1~ubuntu.24.04~noble'  # Containerd
 ## /configuration variables ##
 #
-# 이 클러스터는 192.168.2.0/24에 합류한다 (루트 CLAUDE.md IP 배정표 참조):
+# 이 클러스터는 192.168.2.0/24에 합류한다 (루트 AGENTS.md IP 배정표 참조):
 #   - 노드 IP   .150(CP), .151~.152(워커)   (agents-md는 .10번대라 충돌 없음)
 #   - MetalLB   .230~.250                   (agents-md는 .200~.220)
 #   - VBox 그룹 /mcp-migration

@@ -63,7 +63,7 @@
 ## 3. 디렉토리 구조
 
 ```
-AIOps-Agent-Benchmark/
+agentic-ai/aiops-agent-benchmark/
 ├── GUIDANCE.md               # (본 문서)
 ├── scenarios/
 │   └── NNN-<slug>/

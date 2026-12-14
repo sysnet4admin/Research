@@ -45,7 +45,7 @@ finish() {
   say "정리: 기준 스냅샷 복원과 VM 정지"
   (cd "$CLUSTER" && bash reset.sh >/dev/null 2>&1; vagrant halt >/dev/null 2>&1)
   say "== 체인 종료"
-  ( cd "$STUDY/../.." && cd .. && git add -f cni-benchmark/studies/standing-cost/runs/bpfmemcg-1008 >/dev/null 2>&1 \
+  ( cd "$STUDY/../.." && cd ../.. && git add -f cloud-native/cni-benchmark/studies/standing-cost/runs/bpfmemcg-1008 >/dev/null 2>&1 \
     && git commit -qm "cni-benchmark: runs/bpfmemcg-1008 eBPF 맵 후속 확인 결과" >/dev/null 2>&1 \
     && env -u GITHUB_TOKEN git pull -q --rebase --autostash origin main >/dev/null 2>&1 \
     && env -u GITHUB_TOKEN git push -q origin main >/dev/null 2>&1 ) || true

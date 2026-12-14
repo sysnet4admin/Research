@@ -9,7 +9,7 @@
         rejection   거부가 어떤 모양으로 오는가 (블로그 전용)
   lang: ko | en
 
-a2a-study/harness/chart.py와 같은 구조다(텍스트 카탈로그 + 함수 하나당 그림 하나 +
+agentic-ai/a2a-study/harness/chart.py와 같은 구조다(텍스트 카탈로그 + 함수 하나당 그림 하나 +
 표준 출력). 수치는 RESULTS.md에서 옮긴 고정값이라 runs를 읽지 않는다.
 """
 import sys

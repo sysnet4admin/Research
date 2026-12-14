@@ -16,7 +16,7 @@ BASE="$1"; N_FROM="${2:-1}"; N_TO="${3:-5}"; CTX="mcp-migration"; NS="mcp-pilot"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STUDY="$(cd "$DIR/.." && pwd)"
 REPO="$(cd "$STUDY/.." && pwd)"
-GWDIR="$REPO/mcp-migration/studies/stateless-scaleout/k8s/agentgateway"
+GWDIR="$REPO/agentic-ai/mcp-migration/studies/stateless-scaleout/k8s/agentgateway"
 LOADGEN="$DIR/loadgen_a2a.py"
 PY=/tmp/mcpvenv/bin/python
 COOLDOWN=180
@@ -26,7 +26,7 @@ note() { echo "$*" >> "$OUT/FINDINGS.md"; }
 # push_progress: 내부 진행 기록용(무인 실행 중 원격 백업). 클론해서 재현할
 # 때는 이 함수 본문을 비우고 실행할 것.
 push_progress() {
-  ( cd "$REPO" && git add a2a-study/runs >/dev/null 2>&1 \
+  ( cd "$REPO" && git add agentic-ai/a2a-study/runs >/dev/null 2>&1 \
     && git commit -q -m "a2a 비용 세 경로 교대: $1" >/dev/null 2>&1 \
     && git pull --rebase --autostash -q origin main >/dev/null 2>&1 \
     && git push -q origin main >/dev/null 2>&1 ) || true

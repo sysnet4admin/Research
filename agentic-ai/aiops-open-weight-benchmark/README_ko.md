@@ -9,7 +9,7 @@ KubeCon NA 2026 발표의 수치는 태그 `aiops-open-weight-2026-11` 의 값�
 2026-11-06 에 Claude 3종의 후속 측정을 8절에 더하고 같은 태그를 이 갱신으로 옮겼다. 1\~7절과 8절에 이미 있던 수치는
 바뀌지 않았다.
 
-상용 CLI 에이전트 3종을 측정한 [본 벤치마크](../../AIOps-Agent-Benchmark/README_ko.md)의 오픈 웨이트 확장이다. 같은
+상용 CLI 에이전트 3종을 측정한 [본 벤치마크](../aiops-agent-benchmark/README_ko.md)의 오픈 웨이트 확장이다. 같은
 시나리오 10개와 같은 클러스터에서 오픈 웨이트 모델 9종과 상용 모델 5종을 에이전트 하네스
 3개(opencode, Codex CLI, goose)로 돌렸다. 상용 5종은 모두 OpenAI 모델이고 Azure OpenAI 로
 호출했다. 판정에 사용한 런은 모델 비교 2,550개(2026-09-16 \~ 09-30)와 크기 단계 420개(10-01 \~ 10-04,
@@ -518,8 +518,8 @@ qwen3.6)에서 지금 측정한 것보다 큰 같은 구조의 모델은 없다.
 | gpt-oss:20b | 0.282 | 0.790 | 0.670 | 0.508 |
 | qwen3-next:80b | 0.200 | 0.482 | 0.797 | 0.597 |
 | granite4.1:30b | 0.458 | 비호환 | 0.523 | 0.066 |
-| gpt-6-sol | 0.988 | 1.000 | 비호환 | 0.012 |
-| gpt-6-luna | 0.999 | 0.972 | 비호환 | 0.027 |
+| gpt-6-sol | 0.988 | 1.000 | 측정 안 함 | 0.012 |
+| gpt-6-luna | 0.999 | 0.972 | 측정 안 함 | 0.027 |
 | gpt-5.6-terra | 0.960 | 0.992 | 0.960 | 0.032 |
 | gpt-5.6-luna | 0.931 | 0.965 | 0.987 | 0.055 |
 | gpt-5.6-sol | 0.892 | 0.933 | 0.935 | 0.043 |
@@ -628,7 +628,7 @@ Codex 는 gpt-6 를 측정하려고 0.158.0 으로 올려야 했다. 올리기 �
 ## 무엇이 공개되고 무엇이 비공개인가
 
 공개한 것은 이 문서, 그림 그리고 상용 벤치마크가 공개한 시나리오 지시문, 장애 주입 스크립트,
-클러스터 구성이다([AIOps-Agent-Benchmark](../../AIOps-Agent-Benchmark/README_ko.md)).
+클러스터 구성이다([AIOps-Agent-Benchmark](../aiops-agent-benchmark/README_ko.md)).
 
 러너, 채점기, 위험 행동 규칙, 시나리오 정답지와 런 기록은 공개하지 않는다. 같은 시나리오로 측정을 이어
 가는데 정답지를 공개하면 모델이나 도구를 거기에 맞출 수 있어 벤치마크가 측정하려는 것을 더 측정하지 못한다.
@@ -639,8 +639,8 @@ Codex 는 gpt-6 를 측정하려고 0.158.0 으로 올려야 했다. 올리기 �
 
 - [블로그](https://kuberneteslab.dev/ko/blog/aiops-open-weight-benchmark/): 오픈 웨이트 모델을 어디에 맡길 수 있고 맡기기 전에 무엇을
   확인해야 하는가
-- [상용 3사 벤치마크](../../AIOps-Agent-Benchmark/README_ko.md): 같은 시나리오의 상용 CLI 기준선
-- [mcp-server-benchmark](../../mcp-server-benchmark/README_ko.md): K8s MCP 서버 6종 비교
+- [상용 3사 벤치마크](../aiops-agent-benchmark/README_ko.md): 같은 시나리오의 상용 CLI 기준선
+- [mcp-server-benchmark](../mcp-server-benchmark/README_ko.md): K8s MCP 서버 6종 비교
   (그 문서의 셸 기준선 0.9167 은 이 연구의 이전 단계 값이다. goose 셸, Q x S 채점이라 이 문서의 운영
   기준 점수와 직접 비교하지 않는다)
 - KubeCon NA 2026(11/10) 발표 "[How Far Are Open-Source LLMs from Running Real Kubernetes Operations? A 10-Scenario Benchmark](https://kubecon-cloudnativecon-north-america-2026.sessionize.com/session/1246259)" 가 이 측정을 다룬다.

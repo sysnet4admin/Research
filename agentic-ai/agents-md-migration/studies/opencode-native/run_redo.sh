@@ -16,7 +16,7 @@ set -uo pipefail
 TAG="${1:?OUT_TAG 필요}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"
-REPO="$(cd "$ROOT/.." && pwd)"
+REPO="$(cd "$ROOT/../.." && pwd)"
 CLUSTER_DIR="$ROOT/test-cluster"
 CTX="agents-md-migration"
 SCENARIOS=(001-crashloop 002-service 003-oom 004-readiness)
@@ -28,7 +28,7 @@ note() { echo "$*" >> "$OUT/FINDINGS.md"; }
 # 때는 이 함수 본문을 비우고 실행할 것. 그대로 두면 자기 저장소 main에
 # 커밋과 푸시를 시도한다.
 push_progress() {
-  ( cd "$REPO" && git add agents-md-migration/studies/opencode-native >/dev/null 2>&1 \
+  ( cd "$REPO" && git add agentic-ai/agents-md-migration/studies/opencode-native >/dev/null 2>&1 \
     && git commit -q -m "opencode 재측정: $1" >/dev/null 2>&1 \
     && git pull --rebase --autostash -q origin main >/dev/null 2>&1 \
     && git push -q origin main >/dev/null 2>&1 ) || true

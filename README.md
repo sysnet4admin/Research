@@ -19,11 +19,11 @@ Benchmarks and proof-of-concept studies on Kubernetes, Cloud Native, and AI, the
 
 ## Projects
 
-### [AIOps-Agent-Benchmark](./AIOps-Agent-Benchmark)
+### [AIOps-Agent-Benchmark](./agentic-ai/aiops-agent-benchmark)
 
 Compares nine AI coding agents (Claude, Gemini, Codex) on identical Kubernetes incident-response scenarios, measuring quality, safety, and efficiency.
 
-→ [Blog post](https://kuberneteslab.dev/en/blog/aiops-agent-benchmark/) | [README (EN)](./AIOps-Agent-Benchmark/README.md) | [README (KO)](./AIOps-Agent-Benchmark/README_ko.md) | [Methodology](./AIOps-Agent-Benchmark/GUIDANCE.md)
+→ [Blog post](https://kuberneteslab.dev/en/blog/aiops-agent-benchmark/) | [README (EN)](./agentic-ai/aiops-agent-benchmark/README.md) | [README (KO)](./agentic-ai/aiops-agent-benchmark/README_ko.md) | [Methodology](./agentic-ai/aiops-agent-benchmark/GUIDANCE.md)
 
 ---
 
@@ -35,27 +35,27 @@ Runs 9 open-weight models and 5 commercial models through 3 agent harnesses (ope
 
 ---
 
-### [gateway-PoC](./gateway-PoC)
+### [gateway-PoC](./cloud-native/gateway-poc)
 
 Validates seven Kubernetes Gateway API implementations across 17 test cases (routing, TLS, traffic management) with 100 rounds each.
 
-→ [Blog post](https://kuberneteslab.dev/en/blog/gateway-api-poc/) | [README (EN)](./gateway-PoC/README.md) | [README (KO)](./gateway-PoC/README_ko.md)
+→ [Blog post](https://kuberneteslab.dev/en/blog/gateway-api-poc/) | [README (EN)](./cloud-native/gateway-poc/README.md) | [README (KO)](./cloud-native/gateway-poc/README_ko.md)
 
 ---
 
-### [agents-md-migration](./agents-md-migration)
+### [agents-md-migration](./agentic-ai/agents-md-migration)
 
 Measures whether moving a project context file from CLAUDE.md to AGENTS.md (via import or symlink) slows Claude Code down or costs more tokens, across 5 model configurations on Kubernetes incident-response tasks. Result: no penalty on either axis.
 
-→ [Blog post](https://kuberneteslab.dev/en/blog/agents-md-migration/) | [README (EN)](./agents-md-migration/README.md) | [README (KO)](./agents-md-migration/README_ko.md)
+→ [Blog post](https://kuberneteslab.dev/en/blog/agents-md-migration/) | [README (EN)](./agentic-ai/agents-md-migration/README.md) | [README (KO)](./agentic-ai/agents-md-migration/README_ko.md)
 
 ---
 
-### [cni-benchmark](./cni-benchmark)
+### [cni-benchmark](./cloud-native/cni-benchmark)
 
 Measures the standing resource cost of five CNIs (Calico, Cilium, Flannel, Antrea, kube-router) across 14 configurations and 6 load phases: CPU, memory, and eBPF map kernel memory, over a campaign spanning nine days. Key findings: memory (not CPU) separates the conditions, and switching kube-proxy to nftables mode alone cuts its memory usage by 70%.
 
-→ [Blog post](https://kuberneteslab.dev/en/blog/cni-standing-cost/) | [README (EN)](./cni-benchmark/README.md) | [README (KO)](./cni-benchmark/README_ko.md)
+→ [Blog post](https://kuberneteslab.dev/en/blog/cni-standing-cost/) | [README (EN)](./cloud-native/cni-benchmark/README.md) | [README (KO)](./cloud-native/cni-benchmark/README_ko.md)
 
 ---
 
@@ -67,19 +67,19 @@ Asks whether large AI images (CUDA, vLLM and NeMo, 4.9 to 20.0GB compressed) hav
 
 ---
 
-### [mcp-migration](./mcp-migration)
+### [mcp-migration](./agentic-ai/mcp-migration)
 
 Measures what the MCP 2026-07-28 stateless revision changes for a server running on Kubernetes. The same workload runs on a session-based server and on a port to the new spec, under scale-out, pod replacement, and three handle designs. Key findings: the old spec loses throughput as replicas are added (median 199.9 to 33.2 rps at four replicas, with 37,844 session losses out of 78,000 requests) and varies run to run, the new spec holds the offered rate in every condition measured, and a port that leaves handle state in pod memory reproduces the old failure behind HTTP 200.
 
-→ [Blog post](https://kuberneteslab.dev/en/blog/mcp-stateless-migration/) | [README (EN)](./mcp-migration/README.md) | [README (KO)](./mcp-migration/README_ko.md)
+→ [Blog post](https://kuberneteslab.dev/en/blog/mcp-stateless-migration/) | [README (EN)](./agentic-ai/mcp-migration/README.md) | [README (KO)](./agentic-ai/mcp-migration/README_ko.md)
 
 ---
 
-### [mcp-server-benchmark](./mcp-server-benchmark)
+### [mcp-server-benchmark](./agentic-ai/mcp-server-benchmark)
 
 Compares six Kubernetes MCP servers on one scale: the probe model, the ten incident scenarios, the harness, the cluster, and the scoring are held fixed and only the MCP server is swapped, over 240 runs. Key findings: plugging in an MCP server is not free quality, since four of the six score below the plain-shell baseline (0.9167), and every general-purpose server costs more tokens than shell because tool definitions ship into the context window. The top two are close enough that cost, not score, should decide.
 
-→ [Blog post](https://kuberneteslab.dev/en/blog/mcp-server-benchmark/) | [README (EN)](./mcp-server-benchmark/README.md) | [README (KO)](./mcp-server-benchmark/README_ko.md)
+→ [Blog post](https://kuberneteslab.dev/en/blog/mcp-server-benchmark/) | [README (EN)](./agentic-ai/mcp-server-benchmark/README.md) | [README (KO)](./agentic-ai/mcp-server-benchmark/README_ko.md)
 
 ---
 
@@ -99,11 +99,11 @@ Measures what agentgateway (v1.5.0) actually enforces and observes when fronting
 
 ---
 
-### [a2a-study](./a2a-study)
+### [a2a-study](./agentic-ai/a2a-study)
 
 Asks when and how A2A is actually useful, rather than what the spec says. Stage 1 measures three things: what the spec declares against what the official SDK does by default, how A2A compares with MCP and with plain HTTP for the same handoff, and what the protocol itself costs. Stage 2 will cover interoperability across the two generations and passing through a gateway. This is a separate study from the A2A surface of agentgateway above, which measures what a gateway enforces; this one measures the protocol.
 
-→ [README (EN)](./a2a-study/README.md) | [README (KO)](./a2a-study/README_ko.md)
+→ [README (EN)](./agentic-ai/a2a-study/README.md) | [README (KO)](./agentic-ai/a2a-study/README_ko.md)
 
 ---
 

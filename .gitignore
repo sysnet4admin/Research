@@ -1,35 +1,9 @@
-# macOS
 .DS_Store
-
-# Vagrant local state (machine IDs, bundler cache, loader stubs)
 .vagrant/
-
-# Python build artifacts
 __pycache__/
 *.pyc
 *.pyo
-
-# 벤치마크 런타임 산출물
-.claude/scheduled_tasks.lock
-AIOps-Agent-Benchmark/runs/current
-
-# raw 데이터 — 별도 아카이브에 압축 보존
-# 본 리포는 재현불가 입력(score.yaml/timing.json/metadata.json)만 추적
-# 분리·아카이브: scripts/archive_raw.sh
-AIOps-Agent-Benchmark/runs/**/raw.json
-AIOps-Agent-Benchmark/runs/**/transcript.log
-AIOps-Agent-Benchmark/runs/**/cluster_snapshot.json
-AIOps-Agent-Benchmark/runs/**/metrics.json
-
-# OSS 프로토타입: 클러스터 전체 덤프(재생성 가능, ~1MB/시나리오)는 제외.
-# transcript·raw·audit-slice·점수·comparison·HTML은 증거로 git 추적.
-AIOps-Agent-Benchmark/_INTERNAL_NOTES/oss-prototype/runs/**/verify_snapshot.json
-AIOps-Agent-Benchmark/_INTERNAL_NOTES/oss-phase1/*.yaml
-
-# ext_proc 빌드 산출물(13MB)은 커밋하지 않는다
 agentgateway-study/k8s/extproc/extproc-linux-arm64
-
-# 캠페인 실행 중 표식 (중복 기동 차단용). 저장소에 남으면 안 된다.
 *.lock
 .campaign.lock
 .pilot*.lock
