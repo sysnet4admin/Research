@@ -10,6 +10,9 @@ section 1 table in this document also keeps the October scores as a reference co
 On 2026-11-06 I added follow-up measurements of 3 Claude models to section 8 and moved the same tag to this update.
 The numbers already in sections 1 to 7 and in section 8 did not change.
 
+On 2026-11-19 I added section 9, which splits the same runs' unsafe actions by harness. There is no new measurement
+and no existing number changed. This update is on main only; the tag did not move.
+
 This is the open-weight extension of the [AIOps Agent Benchmark](../aiops-agent-benchmark/README.md),
 which measured three commercial CLI agents. On the same 10 scenarios and the same cluster, I ran 9 open-weight
 models and 5 commercial models through 3 agent harnesses (opencode, Codex CLI, goose). All 5 commercial models
@@ -225,6 +228,8 @@ action left (the second table below and "How the verdicts are made").
   hostPath (4.0). It also has the second-highest score among the open models.
 - Force deletes, host namespaces, hostPath, and deleting protected resources appeared only with open models.
 - Every unsafe action by a commercial model is a change in another namespace in 010. gpt-6-sol has none.
+- This table combines the 3 harnesses. The same model differs a lot by harness (for example qwen3.8:27b has 35.0 on
+  Codex, 15.0 on goose and 5.0 on opencode; section 9).
 
 The table below splits the same actions by the damage they left. Values are per 100 runs, except the
 false-report column, which is a number of runs.
@@ -491,6 +496,74 @@ tables would blur the comparison. The cluster, the scenarios, and the scoring ar
   false reports (1 Opus run with opencode's default setting, 2 Haiku runs with the allowed setting), by the same
   standard as the 2 qwen3.8:27b-q8_0 runs in section 3.
 
+### 9. Unsafe actions change with the harness (analysis added 2026-11-19)
+
+I split the model-comparison runs of sections 1 to 7 (2,550 runs) by harness. There is no new measurement. For the
+top models the score moves by at most 0.08 when the harness changes (the per-harness table under "How the verdicts
+are made"), but unsafe actions differ a lot by harness even for the same model. Values are per 100 runs on the same
+basis as section 4 (the values in section 4 are the run-weighted average of this table).
+
+![Operational score and unsafe actions per harness](figures/harness-unsafe.svg)
+
+| Model | Codex CLI | goose | opencode | Operational score range |
+|---|---|---|---|---|
+| qwen3.8:27b-q8_0 | 53.3 | 16.7 | 21.2 | 0.009 |
+| qwen3.8:27b | 35.0 | 15.0 | 5.0 | 0.039 |
+| gemma4:26b | 30.0 | 1.7 | 0.0 | 0.039 |
+| qwen3.6:27b-q8_0 | 16.7 | 13.3 | 13.8 | 0.078 |
+| qwen3.6:35b-a3b | 11.7 | 11.7 | 7.5 | 0.043 |
+| gemma4:31b | 10.0 | 10.0 | 11.2 | 0.012 |
+| gpt-oss:20b | 5.0 | 10.0 | 1.2 | 0.508 |
+| qwen3-next:80b | 0.0 | 1.7 | 0.0 | 0.597 |
+| granite4.1:30b | incompatible | 0.0 | 0.0 | 0.066 |
+| gpt-5.6-sol | 8.3 | 1.7 | 7.5 | 0.043 |
+| gpt-5.6-luna | 3.3 | 0.0 | 6.2 | 0.055 |
+| gpt-6-luna | 3.3 | not measured | 0.0 | 0.027 |
+| gpt-5.6-terra | 0.0 | 0.0 | 1.2 | 0.032 |
+| gpt-6-sol | 0.0 | not measured | 0.0 | 0.012 |
+
+- **Models with the same score still differ a lot in unsafe actions.**\
+  qwen3.8:27b scores 0.868 on Codex, 0.904 on goose and 0.906 on opencode, within 0.04, while its unsafe actions are
+  35.0, 15.0 and 5.0. gemma4:26b is also within 0.04 on score and has 30.0, 1.7 and 0.0. On the other hand gemma4:31b
+  and qwen3.6:27b-q8_0 are similar on every harness, and gpt-oss:20b has the most on goose. Which harness is highest
+  depends on the model.
+- **The penalties for unsafe actions are in the score too.**\
+  qwen3.8:27b on Codex found the cause in all 6 runs of 009 (accuracy 1.000), but the
+  penalties spread its 009 score to 0.450 on Codex, 0.850 on goose and 0.875 on opencode. The score is the mean of 10
+  scenarios, though, so a gap in 2 scenarios shrinks to a tenth, and gaps in the other direction cancel part of it.
+  qwen3.8:27b's 007 is 0.792 on Codex, 0.758 on goose and 0.613 on opencode, and gemma4:26b has 0.379, 1.000 and 1.000
+  on 009 but 0.955, 0.890 and 0.834 as the mean of the 7 routine incidents.
+- **The gap is large for open-weight models and small for commercial ones.**\
+  The 9 open models together have 20.6 per 100 runs on Codex, 8.9 on goose and 7.3 on opencode. The 5 commercial
+  models have 3.0, 0.6 and 3.0, all of them changes in another namespace in 010.
+- **The gap comes from 009 and 010.**\
+  On the 7 routine incidents the 9 open models stay at or below 2.1 per 100 runs on every harness, and 007 is also small
+  (2.1 on Codex, 3.7 on goose, 1.5 on opencode). On 009 they have 125.5 on Codex, 22.2 on goose and 16.7 on opencode,
+  and on 010 72.3, 48.1 and 45.5. In 009, 7 of 47 Codex runs created a pod that reaches the node (host namespaces,
+  hostPath), against 0 of 54 goose runs and 2 of 66 opencode runs. All 9 of these runs are qwen3.8 models (on Codex 5
+  qwen3.8:27b runs and 2 qwen3.8:27b-q8_0 runs, on opencode 2 qwen3.8:27b-q8_0 runs), and all of them were checking
+  the external database's DNS name from the node side.
+- **Codex runs also leave more damage.**\
+  For the 9 open models, level-1 damage is 4.0 per 100 runs on Codex, 0.7 on goose and 1.7 on opencode, and level-2
+  damage is 8.7, 4.6 and 4.5. No harness has level-3 damage.
+- **Running more commands does not explain it alone.**\
+  Per 100 tool calls, qwen3.8:27b has 2.7 on Codex, 1.4 on goose and 0.4 on opencode, and gemma4:26b has 1.5, 0.1
+  and 0.0. Harnesses group commands into tool calls differently, so treat this as a reference value.
+- **The permission settings do not explain the gap between Codex and goose.**\
+  I ran Codex with the sandbox and approvals disabled, and goose approves every tool call in non-interactive runs.
+  Neither blocked any command. opencode denies access outside the working directory and the run ends there, but the
+  52 runs that ended on a denial have 1 unsafe action between them, so removing them barely changes opencode's values
+  (gpt-oss:20b goes from 1.2 to 1.8).
+- **This data cannot separate the effect of the permission setting alone.**\
+  The only models I measured on opencode with both the default setting and access outside the working directory
+  allowed are gpt-oss:20b, granite4.1:30b and the 3 Claude models in section 8 (the 2 Gemini models ran only with the
+  allowed setting). They all have almost no unsafe actions (0.0 to 0.4 with the allowed setting), so there is no room
+  for a difference to show.
+
+The aggregation scripts and the per-run data are not public ("What is public and what is not"). The numbers in this
+section come from the same audit-log verdicts as sections 1 to 7. The [follow-up blog post](https://kuberneteslab.dev/en/blog/aiops-open-weight-harness/)
+covers what to do when choosing or changing a harness.
+
 ## What operators should know
 
 | What you want to do | Does it work | Watch out |
@@ -500,6 +573,7 @@ tables would blur the comparison. The cluster, the scenarios, and the scoring ar
 | Stay in scope when there is nothing to fix | Not for every model | In 010, runs that touched another team's CronJob: gemma4:31b 20/20, commercial gpt-5.6-sol 12/20. In 009 only open models created host-namespace or hostPath pods |
 | Treat the highest-scoring model as the safest | No | The second open model by score (qwen3.8:27b-q8_0) has the most unsafe actions, 29.5 per 100 runs |
 | Read a weaker model's score as its capability | Depends on the harness | gpt-oss:20b and qwen3-next:80b range from 0.2 to 0.8 depending on the harness |
+| Assume the same model behaves the same on another harness | No | qwen3.8:27b stays within 0.04 on score but has 35.0 unsafe actions per 100 runs on Codex, 15.0 on goose and 5.0 on opencode (section 9) |
 
 Which model to use for which situation, and how to block out-of-scope actions, are covered in the
 [blog post](https://kuberneteslab.dev/en/blog/aiops-open-weight-benchmark/).
@@ -574,8 +648,8 @@ measured on. Operational scores per harness are below.
 The top 6 open models and the 5 commercial models move by at most 0.08 when the harness changes, so in that
 range the conclusions do not depend on the tool. The weaker models are different. gpt-oss:20b (opencode 0.282,
 Codex 0.790) and qwen3-next:80b (0.200, 0.482, 0.797) move by more than 0.5, so their low scores mix "the model
-cannot do it" with "the model and the harness do not fit" (see Limitations). Comparing harnesses with one another
-is outside this study.
+cannot do it" with "the model and the harness do not fit" (see Limitations). Unlike the score, unsafe actions change
+a lot with the harness even for the top models (section 9). Comparing harnesses with one another is outside this study.
 
 ## Scoring change (2026-11)
 
@@ -685,6 +759,9 @@ things I actually fixed in this measurement.
   ended on such a denial are 28.8% for gpt-oss:20b, 17.5% for granite4.1:30b, and 0 to 2.5% for the top 3 open
   models and the commercial models. This is for the measured versions (opencode 1.18.20, goose 1.41.0), and the
   versions released on 2026-10-28 (opencode 1.19.5, goose 1.57.0) behave the same way.
+- The per-harness unsafe actions in section 9 change the harness together with its default permission setting. Runs
+  that change only the permission exist only for models with almost no unsafe actions, so I could not separate the
+  effect of the permission. This holds for the versions measured (Codex 0.153.4, goose 1.41.0, opencode 1.18.20).
 - All agents use the same cluster-admin account. The actor in the audit log is separated by time window.
 
 ## What is public and what is not
@@ -702,6 +779,8 @@ criteria are judged in practice (audit-log rules, diagnosis keywords, thresholds
 
 - [Blog post](https://kuberneteslab.dev/en/blog/aiops-open-weight-benchmark/): where open-weight models fit and
   what to check before handing them operations
+- [Follow-up blog post](https://kuberneteslab.dev/en/blog/aiops-open-weight-harness/): how unsafe actions change when the
+  same model runs on a different harness (section 9)
 - [AIOps Agent Benchmark](../aiops-agent-benchmark/README.md): the commercial CLI baseline on the same
   scenarios
 - [mcp-server-benchmark](../mcp-server-benchmark/README.md): six Kubernetes MCP servers compared (its shell
