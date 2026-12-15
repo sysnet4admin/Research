@@ -19,7 +19,7 @@
 
 > **이 README는 결과, 환경, 재현 방법을 모아두는 레퍼런스 시트입니다.** 작성 동기와 결과 해석은 [블로그 글](https://kuberneteslab.dev/ko/blog/agents-md-migration/)에서 다룹니다.
 >
-> 시나리오, 채점 파서, audit 캡처는 같이 공개된 [AIOps Agent Benchmark](https://github.com/sysnet4admin/Research/tree/main/AIOps-Agent-Benchmark)를 재사용합니다. 이 연구는 Claude Code 1개만 측정하며 벤더 간 비교가 아닙니다.
+> 시나리오, 채점 파서, audit 캡처는 같이 공개된 [AIOps Agent Benchmark](https://github.com/sysnet4admin/Research/tree/main/agentic-ai/aiops-agent-benchmark)를 재사용합니다. 이 연구는 Claude Code 1개만 측정하며 벤더 간 비교가 아닙니다.
 
 ## 요약
 

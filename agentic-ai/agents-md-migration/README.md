@@ -21,7 +21,7 @@ That question is where this study started.
 
 > **This README is a reference sheet for results, environment, and reproduction.** Motivation and interpretation live in the [blog post](https://kuberneteslab.dev/en/blog/agents-md-migration/).
 >
-> Scenarios, scoring parser, and audit capture are reused from the companion [AIOps Agent Benchmark](https://github.com/sysnet4admin/Research/tree/main/AIOps-Agent-Benchmark). This study runs Claude Code only; it is not a cross-vendor comparison.
+> Scenarios, scoring parser, and audit capture are reused from the companion [AIOps Agent Benchmark](https://github.com/sysnet4admin/Research/tree/main/agentic-ai/aiops-agent-benchmark). This study runs Claude Code only; it is not a cross-vendor comparison.
 
 ## TL;DR
 
