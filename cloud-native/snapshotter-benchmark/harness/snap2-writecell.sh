@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 쓰기 비용 셀(2026-10-28, 5차). 사용: snap2-writecell <조건> <image>. 설계는 _INTERNAL_NOTES/focus5-1028/design.md 의 E4 와 판정 10.
+# 쓰기 비용 셀(2026-10-28, 5차). 사용: snap2-writecell <조건> <image>. 설계는 5차 설계 노트(비공개) 의 E4 와 판정 10.
 # 스냅샷터에 쓸 때 드는 비용을 본다. 컨테이너가 끝나면 활성 스냅샷이 지워져 디스크를 측정할 수 없으므로 `ctr images mount --rw` 로 활성 스냅샷을
 # 노드(/mnt/snapbench-w/c<PID>, 스냅샷터 루트 밖)에 마운트하고 노드에서 쓴다. 쓰기는 컨테이너 안과 같은 스냅샷터 경로(overlay, dm thin 위 ext4 등)를 지난다.
 #   (a) 새 파일: 4KiB 파일 WRITE_FILES(기본 20,000)개를 디렉터리 20개에 나눠 쓰고 끝에 sync 한 번.

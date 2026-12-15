@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# GCP amd64 페이지 캐시 측정 러너(2026-10-23, HPSF 요청 2와 3, 판정은 _INTERNAL_NOTES/gcp-pc-1023.md). M4 에서 실행한다.
+# GCP amd64 페이지 캐시 측정 러너(2026-10-23, HPSF 요청 2와 3, 판정은 비공개 노트). M4 에서 실행한다.
 # 사용: gcp/run_gcp_snapbench.sh runs/gcp-pc-1024
 # VM 1대(n2-standard-8, Ubuntu 24.04 amd64)를 만든다. 부트 50GB pd-balanced, 작업 디스크 100GB pd-balanced(device-name scratch,
 # /var/lib/containerd), 스냅샷터 디스크 100GB pd-ssd(device-name cache2, M4 의 cache2 역할). VM 은 시작 스크립트(gcp/vm_startup.sh)로 혼자

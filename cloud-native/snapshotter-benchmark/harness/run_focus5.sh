@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# run_focus4.sh 의 사본(2026-10-28, 5차). 설계는 _INTERNAL_NOTES/focus5-1028/design.md 와 판정 10. 바뀐 것: 조건마다 NeMo 뒤에 쓰기 비용 셀 s4-write
+# run_focus4.sh 의 사본(2026-10-28, 5차). 설계는 5차 설계 노트(비공개) 와 판정 10. 바뀐 것: 조건마다 NeMo 뒤에 쓰기 비용 셀 s4-write
 #   (snap2-writecell, CUDA 이미지)를 더하고 시작할 때 그 스크립트도 측정 노드에 설치한다. 나머지는 4차와 같다.
-# 원래 설명(2026-10-26, run_focus4.sh): run_focus3.sh 의 사본(4차). 설계는 _INTERNAL_NOTES/focus4-1026/design.md 와 판정 7. 바뀐 것:
+# 원래 설명(2026-10-26, run_focus4.sh): run_focus3.sh 의 사본(4차). 설계는 4차 설계 노트(비공개) 와 판정 7. 바뀐 것:
 #   (1) 셀은 snap2-pullcell4(기록만 더한 사본)를 부른다. 시작할 때 harness 의 snap2-pullcell4.sh 와 snap2-disk.sh(10-26 wipefs 순서 수정)를
 #       측정 노드에 설치한다.
 #   (2) s1 CUDA 와 s3 NeMo 도 vLLM 처럼 다운로드와 언팩을 나눈다(CN_SPLIT, 기본 1). 3차는 vLLM 만 나눴다.
 #   나머지(회차 회전, 셀 분류, 재실행 규칙, 게이트)는 3차와 같다. 로그의 "3차" 는 이 러너에서 4차를 뜻한다.
 # 원래 설명(2026-10-22, run_focus3.sh): snapshotter-benchmark 2단계 3차 집중 측정 러너. run_filter2.sh 의 사본이며 바뀐 것은 회차 순회, 셀 분류, 재실행이다.
-# 설계: PLAN-snapshotters.md 의 "집중 측정" 절. 재실행 규칙: _INTERNAL_NOTES/focus3-1022/rerun-rule-adjudication-fable51.md(R1~R7, J1~J16).
+# 설계: PLAN-snapshotters.md 의 "집중 측정" 절. 재실행 규칙: 비공개 노트(R1~R7, J1~J16).
 #   회차 ROUNDS(기본 5). 회차 r 은 조건 목록을 r-1 칸 돌린 순서로 돈다. 조건마다 작업 디스크 재생성(scratch_reset2.sh, 멈춘 VM 도 끈다)
 #   -> snap2-disk 로 포트 3 디스크 준비 -> 셀 4개(s0 nginx, s1 CUDA, s2v vLLM(VLLM_SPLIT=1 이면 다운로드와 언팩을 나눔), s3 NeMo).
 #   G1 재시도(디스크를 다시 만들고 1번 더)와 NeMo 감시 취소 재시도는 2차와 같다. 삭제 뒤 30, 120초 관측(G3)은 G3_DELAYED_CONDS 에

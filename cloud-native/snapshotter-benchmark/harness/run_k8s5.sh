@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# run_k8s4.sh 의 사본(2026-10-26, 4차 체인의 쿠버네티스 블록). 판정 6 의 J5-4 와 4차 설계(_INTERNAL_NOTES/focus4-1026/design.md) 반영. 바뀐 것:
+# run_k8s4.sh 의 사본(2026-10-26, 4차 체인의 쿠버네티스 블록). 판정 6 의 J5-4 와 4차 설계(비공개 노트) 반영. 바뀐 것:
 #   (a) 조건 기본값은 overlayfs, devmapper, zfs, zfs-arc4g(CONDS 로 바꾼다). 조건 시작 한도 K4_DEADLINE 의 기본값은 10-27 08:30 이다(판정 7).
 #   (b) vLLM 을 받기 전(pre_arcstats.txt), 파드 8개를 만들기 직전, import 가 모두 끝나고 30초 뒤에 워커의 arcstats(size, c, c_min, c_max,
 #       data_size, metadata_size, mru_size, mfu_size, anon_size)를 남기고, 뒤의 두 시점에는 /proc/diskstats 의 sd, dm-, loop 줄 전체와 스냅샷터 장치의
@@ -9,7 +9,7 @@
 # 원래 설명(2026-10-23, run_k8s4.sh): run_k8s3.sh 의 사본( 주말 후속 체인의 쿠버네티스 경로 전 조건). 10-23 저자 결정으로 다음 주에 하려던 전 조건을 이번 주말로 당겼다.
 # 바뀐 것:
 #   (1) 조건은 3차와 같은 6개(CONDS)다. 스냅샷터 루트는 워커 포트 3 의 스냅샷터 디스크(cache2, 체인이 측정 VM 에서 옮겨 붙인다)다.
-#       전환은 10-22 확인(_INTERNAL_NOTES/focus3-1022/k8s-probe-1022.md)에서 정한 순서다: kubelet 정지, 파드 샌드박스 정리, 남은 pause 종료,
+#       전환은 10-22 확인(비공개 노트)에서 정한 순서다: kubelet 정지, 파드 샌드박스 정리, 남은 pause 종료,
 #       snap2-disk-k, snap2-mode-k, kubelet 시작. snap2-disk-k 가 이미지, 스냅샷, 콘텐츠를 모두 지우므로 시스템 이미지(calico, kube-proxy, pause)는
 #       전환마다 인터넷에서 다시 받는다(10-23 확인에서 파드 Running 까지 20~50초).
 #   (2) snap2-disk-k 는 zfs 조건에서 zfs 모듈을 다시 올린다(재부팅 없이 zfs-arc4g 다음 zfs 의 ARC 상한이 4GiB 로 남았다). 결과에 snap2-disk-k 의
@@ -17,7 +17,7 @@
 #   (3) sysready 는 API 상태가 아니라 워커의 crictl 로 kube-proxy, calico-node 컨테이너가 실행 중인지 본다. 재부팅 직후에는 API 상태가 이전 값으로 남는다.
 #   (4) 조건 준비가 실패하면 1번 더 하고, 그래도 실패하면 그 조건을 건너뛰었다고 결과 파일에 남긴다.
 #   (5) 시작할 때 harness 의 snap2-disk-k, snap2-mode-k 를 워커에 설치하고, 끝나면 이미지와 스냅샷을 지운 뒤 k8s-node mode overlayfs off 로 되돌린다.
-#   (6) 판정 4(_INTERNAL_NOTES/focus3-1022/adjudication4-weekend-addons-fable51.md) 반영: 시스템 파드가 뜬 뒤 vLLM 을 받기 전에 기준값
+#   (6) 판정 4(비공개 노트) 반영: 시스템 파드가 뜬 뒤 vLLM 을 받기 전에 기준값
 #       (summary, 노드 이미지, meminfo, crictl images --digests, uname -r, containerd 버전)을 *.raw/pre_* 로 남긴다. K4_DEADLINE(기본 10-24 18:00)이
 #       지나면 남은 조건을 시작하지 않는다. 순서는 3차처럼 회차 r 이 r-1 칸 돌린 순서다(1회차는 zfs 가 zfs-arc4g 앞).
 # 조건 순서는 ORDER(rotate 면 회차마다 2칸씩 돌림, fixed 면 CONDS 순서). 파드와 m2 측정, 결과 형식은 run_k8s3.sh 와 같다.

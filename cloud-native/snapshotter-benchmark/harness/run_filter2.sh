@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # snapshotter-benchmark 2단계 2차 필터 러너(2026-10-21). run_screen.sh 의 사본이며 바뀐 것은 조건 목록, 조건별 단계, 재시도, 마감이다.
-# 설계: _INTERNAL_NOTES/filter2-research-1021/synthesis-v2.md(G1~G6), PLAN-snapshotters.md.
+# 설계: 비공개 노트(G1~G6), PLAN-snapshotters.md.
 #   순회: 조건마다 (작업 디스크 재생성 -> snap2-disk 로 포트 3 디스크 준비 -> 조건별 단계).
 #   기존 5개(overlayfs erofs devmapper blockfile zfs): vLLM 완주(G1, G3) -> CUDA 페이지 캐시 3회(G2). zfs 는 G4 콜드 절차 확인.
 #   10-22 판정 2(adjudication2-g5-fable51.md): overlayfs, devmapper, zfs 는 그 뒤에 CUDA 와 NeMo 셀을 더 한다(G5 같은 밤 기준 값).
@@ -9,7 +9,7 @@
 #   G1 재시도: pull 셀이 실패하면 스냅샷터 디스크를 다시 만들고(완전 초기화) 1번 더 한다. 첫 실패 파일은 .failN 으로 남는다.
 #   NeMo 는 감시 취소(Canceled)일 때만 다시 한다(그 밖의 실패는 시간이 90분 더 들어서). s0 nginx 가 실패하면 그 조건의 나머지를 건너뛴다.
 #   DEADLINE(기본 10-23 03:00)이 지나면 남은 조건을 시작하지 않는다.
-#   10-21 v3 판정 반영(_INTERNAL_NOTES/filter2-research-1021/adjudication-fable51.md): pull 셀 성공은 pull_rc 0 과 start_rc 0 이 모두일 때.
+#   10-21 v3 판정 반영(비공개 노트): pull 셀 성공은 pull_rc 0 과 start_rc 0 이 모두일 때.
 #   vLLM 셀은 VLLM_SPLIT=1(기본)이면 ctr content fetch 뒤 crictl pull 로 다운로드와 언팩을 나눠 잰다(A3). NeMo 재시도와 변형 조건 시작에
 #   남은 시간 검사(마감까지 NeMo 재시도 5400초, 변형 60분, native-xfs 110분 미만이면 하지 않는다). blockfile 은 vLLM 셀 뒤 재포맷 없이
 #   CUDA 셀을 1번 더(정리 누적, J4). 기준(overlayfs, erofs)의 vLLM 이 실패하면 "비교 보류" 를 기록한다. 순서는 V2 > V1 > V3 > V4 > 진단 > V5.

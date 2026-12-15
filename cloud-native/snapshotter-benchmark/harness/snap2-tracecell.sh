@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 읽기 추적 셀(2026-10-30, 7차 블록 B). 사용: snap2-tracecell <조건> <image>. 설계는 _INTERNAL_NOTES/focus7-1030/design.md 의 B1, B2 와 판정 15.
+# 읽기 추적 셀(2026-10-30, 7차 블록 B). 사용: snap2-tracecell <조건> <image>. 설계는 7차 설계 노트(비공개) 의 B1, B2 와 판정 15.
 # snap2-pullcell4 와 같은 순서로 받기(ctr content fetch)와 언팩(crictl pull)을 한 뒤 페이지 캐시를 비우고 라이브러리 읽기 컨테이너 1개를 돌리는 동안
 # 블록 계층을 추적한다. 이벤트는 block_rq_issue, block_rq_complete(스냅샷터 디스크 sdd 로 거름), block_bio_queue, block_split, block_bio_remap(거르지 않음)이다.
 # 컨테이너 안에서 읽기 직전과 직후에 trace_marker 로 표지를 남겨 그 사이만 요약한다. trace_pipe 는 /dev/shm 으로 흘린다(디스크에 기록하면 그 쓰기도 추적되므로).

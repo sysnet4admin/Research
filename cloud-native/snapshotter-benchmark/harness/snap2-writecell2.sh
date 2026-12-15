@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# snap2-writecell.sh 의 사본(2026-10-30, 7차 블록 C). 사용: snap2-writecell2 <조건> <image>. 설계는 _INTERNAL_NOTES/focus7-1030/design.md 의 C2 와 판정 15.
+# snap2-writecell.sh 의 사본(2026-10-30, 7차 블록 C). 사용: snap2-writecell2 <조건> <image>. 설계는 7차 설계 노트(비공개) 의 C2 와 판정 15.
 # 더한 것(앞의 (a), (b) 와 6시점 기록은 그대로):
 #   (c) 순차 쓰기: (b) 뒤 노드 마운트에 새 파일 1GiB 를 dd bs=1M 로 복사하고 sync. 원본은 루트 디스크 /tmp 의 난수 파일(zfs 압축이 줄이지 않게)이고 미리 페이지 캐시에 올린다.
 #   (e) unmount 상세: ctr images unmount --rm 의 출력과 그 뒤 스냅샷 종류별 수.
 #   (d) 컨테이너 안 덮어쓰기: 노드 마운트를 푼 뒤 같은 이미지로 ctr run -d 컨테이너를 띄우고 ctr task exec 로 (b) 와 같은 페이지에 dd bs=4096 count=1
 #       conv=notrunc,fdatasync 를 1번씩 한다. dd 를 1,000번 띄우므로 시간은 (b) 와 비교하지 않고 장치 바이트를 주 지표로 둔다. 끝나면 kill 과 삭제 뒤 남은 스냅샷 수.
-# 원래 설명(snap2-writecell.sh): 쓰기 비용 셀(2026-10-28, 5차). 사용: snap2-writecell <조건> <image>. 설계는 _INTERNAL_NOTES/focus5-1028/design.md 의 E4 와 판정 10.
+# 원래 설명(snap2-writecell.sh): 쓰기 비용 셀(2026-10-28, 5차). 사용: snap2-writecell <조건> <image>. 설계는 5차 설계 노트(비공개) 의 E4 와 판정 10.
 # 스냅샷터에 쓸 때 드는 비용을 본다. 컨테이너가 끝나면 활성 스냅샷이 지워져 디스크를 측정할 수 없으므로 `ctr images mount --rw` 로 활성 스냅샷을
 # 노드(/mnt/snapbench-w/c<PID>, 스냅샷터 루트 밖)에 마운트하고 노드에서 쓴다. 쓰기는 컨테이너 안과 같은 스냅샷터 경로(overlay, dm thin 위 ext4 등)를 지난다.
 #   (a) 새 파일: 4KiB 파일 WRITE_FILES(기본 20,000)개를 디렉터리 20개에 나눠 쓰고 끝에 sync 한 번.

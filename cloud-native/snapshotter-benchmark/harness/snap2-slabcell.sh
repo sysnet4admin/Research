@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# kmalloc 할당 위치 셀(2026-10-30, 7차 블록 B). 사용: snap2-slabcell <조건> <image>. 설계는 _INTERNAL_NOTES/focus7-1030/design.md 의 B4 와 판정 15.
+# kmalloc 할당 위치 셀(2026-10-30, 7차 블록 B). 사용: snap2-slabcell <조건> <image>. 설계는 7차 설계 노트(비공개) 의 B4 와 판정 15.
 # 10-28 slab 진단에서 xfs 변형의 차이가 kmalloc-rnd-*-1k, -512 캐시였고 커널 7.0 이 kmalloc 캐시를 무작위로 나눠(CONFIG_RANDOM_KMALLOC_CACHES) 이름으로는
 # 할당한 코드를 알 수 없었다. 언팩(crictl pull, 내용을 먼저 받은 뒤) 구간에만 kmem:kmalloc 에 hist 트리거(keys=call_site.sym,bytes_alloc, 거름 257~1,024 바이트)를
 # 걸어 할당 함수별 할당 횟수와 바이트를 남긴다. 할당 총량이고 해제는 빼지 않는다. 언팩 전후의 SUnreclaim 과 kmalloc-rnd-* 캐시 크기도 남긴다.
