@@ -1,4 +1,4 @@
-# 같은 모델이지만 하네스에 따라 토큰 사용량이 많이 다를까?
+# 모델은 같지만 하네스가 다르다면 토큰 사용량에 영향을 미칠까?
 
 > **이 README는 수치, 조건, 재현 방법의 참조 자료다.** 해설은 [블로그 글](https://kuberneteslab.dev/ko/blog/harness-token-benchmark/)에 둔다.
 

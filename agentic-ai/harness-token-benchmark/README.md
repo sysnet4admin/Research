@@ -1,4 +1,4 @@
-# Does the same model use very different numbers of tokens on different harnesses?
+# Does the harness affect token usage when the model is the same?
 
 > **This README is a reference for numbers, conditions and how to reproduce them.** The discussion lives in the [blog post](https://kuberneteslab.dev/en/blog/harness-token-benchmark/).
 
