@@ -35,6 +35,14 @@ Runs 9 open-weight models and 5 commercial models through 3 agent harnesses (ope
 
 ---
 
+### [agentic-ai/harness-token-benchmark](./agentic-ai/harness-token-benchmark)
+
+Measures how many tokens the same model uses on different agent harnesses (goose 1.41.0 and 1.60.1, goose with a Kubernetes MCP server and deferred tool loading, Codex CLI or Claude Code, opencode), recording every call through a proxy between the harness and the model server, over 1,050 runs (5 models x 7 setups x 3 rounds). Key findings: input tokens per round differ by 1.60 to 9.45 times by harness for the same model, the gap starts from the system prompt and tool definitions sent again with every call and grows with the number of calls and the history they carry, and the Claude models score 0.99 to 1.00 on every setup even where input tokens differ by more than 4 times.
+
+→ [Blog post](https://kuberneteslab.dev/en/blog/harness-token-benchmark/) | [README (EN)](./agentic-ai/harness-token-benchmark/README.md) | [README (KO)](./agentic-ai/harness-token-benchmark/README_ko.md)
+
+---
+
 ### [gateway-PoC](./cloud-native/gateway-poc)
 
 Validates seven Kubernetes Gateway API implementations across 17 test cases (routing, TLS, traffic management) with 100 rounds each.

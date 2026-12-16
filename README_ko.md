@@ -35,6 +35,14 @@ AIOps-Agent-Benchmark와 같은 쿠버네티스 장애 시나리오 10개와 클
 
 ---
 
+### [agentic-ai/harness-token-benchmark](./agentic-ai/harness-token-benchmark)
+
+같은 모델을 에이전트 하네스(goose 1.41.0과 1.60.1, 쿠버네티스 MCP 서버와 도구 지연 로딩을 더한 goose, Codex CLI 또는 Claude Code, opencode)로 실행했을 때 토큰을 얼마나 다르게 사용하는지 하네스와 모델 서버 사이의 기록 프록시로 호출마다 측정했습니다(모델 5종 x 구성 7개 x 3라운드, 1,050회). 같은 모델이라도 하네스에 따라 라운드당 입력 토큰이 1.60\~9.45배 달랐고 그 차이는 호출마다 반복해서 보내는 시스템 프롬프트와 도구 정의에서 시작해 호출이 많을수록 커졌으며 Claude 모델은 입력 토큰이 4배 넘게 달라진 구성에서도 점수가 0.99\~1.00이었다는 것이 대표 결과입니다.
+
+→ [블로그 포스트](https://kuberneteslab.dev/ko/blog/harness-token-benchmark/) | [README (EN)](./agentic-ai/harness-token-benchmark/README.md) | [README (KO)](./agentic-ai/harness-token-benchmark/README_ko.md)
+
+---
+
 ### [gateway-PoC](./cloud-native/gateway-poc)
 
 7개 Kubernetes Gateway API 구현체를 라우팅, TLS, 트래픽 관리 등 17개 항목으로 100 라운드 반복 검증합니다.

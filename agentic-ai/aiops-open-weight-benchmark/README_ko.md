@@ -511,6 +511,7 @@ qwen3.6)에서 지금 측정한 것보다 큰 같은 구조의 모델은 없다.
 
 집계 스크립트와 런별 자료는 공개하지 않는다("무엇이 공개되고 무엇이 비공개인가"). 이 절의 숫자는 1\~7절과 같은 감사 로그 판정에서
 나왔다. 하네스를 정하거나 바꿀 때 무엇을 할지는 [후속 블로그](https://kuberneteslab.dev/ko/blog/aiops-open-weight-harness/)에서 다룬다.
+같은 자료에서 하네스에 따라 달랐던 토큰 사용량은 [harness-token-benchmark](../harness-token-benchmark/README_ko.md)에서 호출 단위로 다시 측정했다.
 
 ## 운영자가 알아야 할 것
 

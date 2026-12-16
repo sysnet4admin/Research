@@ -563,6 +563,8 @@ basis as section 4 (the values in section 4 are the run-weighted average of this
 The aggregation scripts and the per-run data are not public ("What is public and what is not"). The numbers in this
 section come from the same audit-log verdicts as sections 1 to 7. The [follow-up blog post](https://kuberneteslab.dev/en/blog/aiops-open-weight-harness/)
 covers what to do when choosing or changing a harness.
+Token use, which also differed by harness in the same data, was measured again call by call in
+[harness-token-benchmark](../harness-token-benchmark/README.md).
 
 ## What operators should know
 

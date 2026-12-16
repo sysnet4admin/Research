@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="456" viewBox="0 0 900 456" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Apple SD Gothic Neo', 'Noto Sans KR', Helvetica, Arial, sans-serif" role="img" aria-label="goose 1.60.1(셸 도구만)과 비교한 라운드당 입력 토큰 배수">
+<title>goose 1.60.1(셸 도구만)과 비교한 라운드당 입력 토큰 배수</title>
+<rect width="900" height="456" fill="#ffffff"/>
+<text x="24" y="30" font-size="15" fill="#1f2328" text-anchor="start" font-weight="600">goose 1.60.1(셸 도구만)과 비교한 라운드당 입력 토큰 배수</text>
+<text x="24" y="50" font-size="10.5" fill="#59636e" text-anchor="start" font-weight="normal">3라운드 중앙값, 라운드마다 시나리오 10개. 모델 5종 x 구성 7개 x 3라운드(실행 1,050회). 오른쪽일수록 많은 토큰 사용</text>
+<rect x="300" y="110" width="560" height="276" fill="#fafbfc" stroke="#d8dee4"/>
+<line x1="377.5472207393306" y1="110" x2="377.5472207393306" y2="386" stroke="#d8dee4" stroke-width="1"/>
+<text x="377.5472207393306" y="404" font-size="11" fill="#59636e" text-anchor="middle" font-weight="normal">0.5x</text>
+<line x1="482.7722425764308" y1="110" x2="482.7722425764308" y2="386" stroke="#1f2328" stroke-width="1.6"/>
+<text x="482.7722425764308" y="404" font-size="11" fill="#59636e" text-anchor="middle" font-weight="normal">1x</text>
+<line x1="587.9972644135311" y1="110" x2="587.9972644135311" y2="386" stroke="#d8dee4" stroke-width="1"/>
+<text x="587.9972644135311" y="404" font-size="11" fill="#59636e" text-anchor="middle" font-weight="normal">2x</text>
+<line x1="693.2222862506312" y1="110" x2="693.2222862506312" y2="386" stroke="#d8dee4" stroke-width="1"/>
+<text x="693.2222862506312" y="404" font-size="11" fill="#59636e" text-anchor="middle" font-weight="normal">4x</text>
+<line x1="798.4473080877315" y1="110" x2="798.4473080877315" y2="386" stroke="#d8dee4" stroke-width="1"/>
+<text x="798.4473080877315" y="404" font-size="11" fill="#59636e" text-anchor="middle" font-weight="normal">8x</text>
+<text x="580.0" y="426" font-size="11" fill="#59636e" text-anchor="middle" font-weight="normal">셸 도구만 사용하는 goose 1.60.1의 입력 토큰을 1로 본 배수</text>
+<text x="288" y="137.0" font-size="12" fill="#1f2328" text-anchor="end" font-weight="normal">goose 1.41.0(셸)</text>
+<line x1="414.7335786201402" y1="133.0" x2="504.562499074725" y2="133.0" stroke="#59636e" stroke-width="2"/>
+<circle cx="504.562499074725" cy="133.0" r="6" fill="#2da44e" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="503.5708517151238" cy="133.0" r="6" fill="#8250df" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="484.2836921676029" y="127.0" width="12" height="12" fill="#d97757" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="408.7335786201402" y="127.0" width="12" height="12" fill="#bf8700" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="415.56184532368616" y="127.0" width="12" height="12" fill="#cf222e" stroke="#ffffff" stroke-width="1.5"/>
+<text x="288" y="183.0" font-size="12" fill="#1f2328" text-anchor="end" font-weight="normal">goose 1.60.1 + 지연 로딩(셸)</text>
+<line x1="489.26918789826607" y1="179.0" x2="513.167583758953" y2="179.0" stroke="#59636e" stroke-width="2"/>
+<circle cx="513.167583758953" cy="179.0" r="6" fill="#2da44e" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="506.2283833394471" cy="179.0" r="6" fill="#8250df" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="490.9407419632445" y="173.0" width="12" height="12" fill="#d97757" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="483.26918789826607" y="173.0" width="12" height="12" fill="#bf8700" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="486.07627699957845" y="173.0" width="12" height="12" fill="#cf222e" stroke="#ffffff" stroke-width="1.5"/>
+<text x="288" y="229.0" font-size="12" fill="#1f2328" text-anchor="end" font-weight="normal">goose 1.60.1 + K8s MCP 서버</text>
+<line x1="563.2816571475548" y1="225.0" x2="703.8879696956415" y2="225.0" stroke="#59636e" stroke-width="2"/>
+<circle cx="563.2816571475548" cy="225.0" r="6" fill="#2da44e" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="703.8879696956415" cy="225.0" r="6" fill="#8250df" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="629.3376078271731" y="219.0" width="12" height="12" fill="#d97757" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="597.616138909119" y="219.0" width="12" height="12" fill="#bf8700" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="587.0523691169042" y="219.0" width="12" height="12" fill="#cf222e" stroke="#ffffff" stroke-width="1.5"/>
+<text x="288" y="275.0" font-size="12" fill="#1f2328" text-anchor="end" font-weight="normal">goose 1.60.1 + K8s MCP + 지연 로딩</text>
+<line x1="489.23311622952514" y1="271.0" x2="602.6406675761888" y2="271.0" stroke="#59636e" stroke-width="2"/>
+<circle cx="497.71619546541535" cy="271.0" r="6" fill="#2da44e" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="602.6406675761888" cy="271.0" r="6" fill="#8250df" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="483.23311622952514" y="265.0" width="12" height="12" fill="#d97757" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="502.7084457904074" y="265.0" width="12" height="12" fill="#bf8700" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="484.4561162940919" y="265.0" width="12" height="12" fill="#cf222e" stroke="#ffffff" stroke-width="1.5"/>
+<text x="288" y="321.0" font-size="12" fill="#1f2328" text-anchor="end" font-weight="normal">Codex CLI(오픈) / Claude Code(Claude)</text>
+<line x1="666.6030961534276" y1="317.0" x2="823.9071340307546" y2="317.0" stroke="#59636e" stroke-width="2"/>
+<circle cx="747.1499883643028" cy="317.0" r="6" fill="#2da44e" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="823.9071340307546" cy="317.0" r="6" fill="#8250df" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="692.7579038219658" y="311.0" width="12" height="12" fill="#d97757" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="704.6530378733339" y="311.0" width="12" height="12" fill="#bf8700" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="660.6030961534276" y="311.0" width="12" height="12" fill="#cf222e" stroke="#ffffff" stroke-width="1.5"/>
+<text x="288" y="367.0" font-size="12" fill="#1f2328" text-anchor="end" font-weight="normal">opencode 1.19.6</text>
+<line x1="554.5269037191857" y1="363.0" x2="644.7066031415224" y2="363.0" stroke="#59636e" stroke-width="2"/>
+<circle cx="554.5269037191857" cy="363.0" r="6" fill="#2da44e" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="627.5302368612404" cy="363.0" r="6" fill="#8250df" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="638.7066031415224" y="357.0" width="12" height="12" fill="#d97757" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="558.4757161858569" y="357.0" width="12" height="12" fill="#bf8700" stroke="#ffffff" stroke-width="1.5"/>
+<rect x="594.8059325282796" y="357.0" width="12" height="12" fill="#cf222e" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="30" cy="76" r="5" fill="#2da44e" stroke="#ffffff" stroke-width="1.5"/>
+<text x="40" y="80" font-size="11" fill="#59636e" text-anchor="start" font-weight="normal">gemma4:26b</text>
+<circle cx="148" cy="76" r="5" fill="#8250df" stroke="#ffffff" stroke-width="1.5"/>
+<text x="158" y="80" font-size="11" fill="#59636e" text-anchor="start" font-weight="normal">qwen3.8:27b</text>
+<rect x="261" y="71" width="10" height="10" fill="#d97757" stroke="#ffffff" stroke-width="1.5"/>
+<text x="276" y="80" font-size="11" fill="#59636e" text-anchor="start" font-weight="normal">Sonnet 5.5</text>
+<rect x="379" y="71" width="10" height="10" fill="#bf8700" stroke="#ffffff" stroke-width="1.5"/>
+<text x="394" y="80" font-size="11" fill="#59636e" text-anchor="start" font-weight="normal">Haiku 5.5</text>
+<rect x="497" y="71" width="10" height="10" fill="#cf222e" stroke="#ffffff" stroke-width="1.5"/>
+<text x="512" y="80" font-size="11" fill="#59636e" text-anchor="start" font-weight="normal">Opus 5.5</text>
+<text x="620" y="80" font-size="11" fill="#59636e" text-anchor="start" font-weight="normal">● 오픈 웨이트(ollama)  ■ Claude</text>
+</svg>
