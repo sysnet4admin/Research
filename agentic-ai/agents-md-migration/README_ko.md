@@ -13,9 +13,11 @@
 > `AGENTS.md`를 읽습니다. 둘 다 읽게 하려면 `/config`의 **Project instructions**를
 > `claude-md-and-agents-md`로 바꿉니다. 아래 측정은 그 이전 상태에서 진행했으므로 세 조건의
 > 수치는 그대로 유효합니다. 공식 문서도 기존 우회 방법을 그대로 두어도 된다고 안내합니다. import를
-> 유지해도 `AGENTS.md`를 두 번 읽지 않고 심볼릭 링크도 내용을 한 번만 읽습니다. 네이티브
-> 경로를 따로 측정하지는 않았습니다([공식 문서](https://code.claude.com/docs/en/memory#agents-md)).
+> 유지해도 `AGENTS.md`를 두 번 읽지 않고 심볼릭 링크도 내용을 한 번만 읽습니다([공식 문서](https://code.claude.com/docs/en/memory#agents-md)).
+> 7월 측정에는 Claude Code가 `AGENTS.md`를 직접 읽는 조건이 없습니다. 2026-11 재점검에서 시간과 입력 토큰을 작은 규모로 확인했고 그때 `CLAUDE.local.md`가
+> 있을 때도 `AGENTS.md`를 읽지 않는 것을 확인했습니다.
 > 무엇을 남기고 무엇을 고쳐야 하는지는 후속 [블로그 글](https://kuberneteslab.dev/ko/blog/agents-md-native/)에 정리했습니다.
+> 재점검 결과는 아래 [네이티브 지원 뒤 재점검](#네이티브-지원-뒤-재점검-2026-11) 절에 있습니다.
 
 > **이 README는 결과, 환경, 재현 방법을 모아두는 레퍼런스 시트입니다.** 작성 동기와 결과 해석은 [블로그 글](https://kuberneteslab.dev/ko/blog/agents-md-migration/)에서 다룹니다.
 >
@@ -170,6 +172,14 @@ python3 aggregate.py      # 회차별 CSV
 같은 이유로, 파일시스템이 열 때 링크를 풀어 주기 때문입니다.
 
 방법과 확인 못 한 것은 [studies/import-path-boundary](studies/import-path-boundary/RESULTS.md)에 있습니다.
+
+## 네이티브 지원 뒤 재점검 (2026-11)
+
+Claude Code가 AGENTS.md를 직접 읽게 된 뒤 OSS Summit Japan 2026 발표(12월 9일)를 준비하면서 3가지를 다시 확인했습니다. 7월 측정과 같은 규모의 캠페인이 아니라 발표를 준비하면서 한 확인과 반복 측정이고 모두 MacBook Pro(M4 Pro, 48GB) 1대에서 진행했습니다.
+
+- **어느 파일을 읽는가** ([studies/native-load-recheck](studies/native-load-recheck/RESULTS.md)): Claude Code 2.1.325의 기본 설정에서는 `CLAUDE.local.md`가 있거나 상위 폴더에 `CLAUDE.md`가 있으면 `AGENTS.md`를 읽지 않았고 답에도 파일이 빠졌다는 표시가 없었습니다. `CLAUDE.md`와 `AGENTS.md`가 함께 있으면 Claude Code는 `CLAUDE.md`를 읽고 OpenCode와 Codex CLI는 `AGENTS.md`를 읽었습니다.
+- **반복해도 같은가** ([studies/demo-repeat](studies/demo-repeat/RESULTS.md)): 도구 4개(Claude Code, OpenCode, Codex CLI, goose)에 1개씩 차례로 552번 물었고 답에서 단어를 확인할 수 없었던 Codex CLI 4번을 뺀 548번에서는 폴더마다 결과가 매번 같았습니다. 각 도구는 같은 폴더에서 매번 같은 파일을 읽었고 아무 파일도 읽지 않는 폴더에서는 매번 읽지 않았습니다. 파일을 읽는 조건 사이의 시간 차이도 중앙값으로 보면 같은 폴더를 2번 측정한 차이 범위 안이었습니다.
+- **1토큰 차이** ([studies/one-token-gap](studies/one-token-gap/RESULTS.md)): `CLAUDE.md`만 둔 폴더와 `AGENTS.md`만 둔 폴더의 입력 토큰이 1개 다른 이유는 Claude Code가 지시 파일 앞에 붙이는 머리말의 파일 이름이었습니다. Claude 토크나이저에서 `CLAUDE`가 `AGENTS`보다 1토큰 많습니다.
 
 ## 한계
 

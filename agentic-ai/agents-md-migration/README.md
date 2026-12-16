@@ -15,9 +15,11 @@ That question is where this study started.
 > taken before that release, so the three conditions and their numbers stand, and the
 > official documentation also says the earlier workarounds can stay: keeping the import
 > never makes Claude read `AGENTS.md` twice, and a symlink reads the content once either
-> way. The native path itself is not measured here
-> ([documentation](https://code.claude.com/docs/en/memory#agents-md)).
+> way ([documentation](https://code.claude.com/docs/en/memory#agents-md)).
+> The July measurement has no condition where Claude Code reads `AGENTS.md` directly. The 2026-11 re-checks looked at time and input tokens on a small
+> scale and found that a `CLAUDE.local.md` also keeps `AGENTS.md` from being read.
 > What to keep and what to fix is covered in the follow-up [blog post](https://kuberneteslab.dev/en/blog/agents-md-native/).
+> The re-checks are in [Re-checks after native support](#re-checks-after-native-support-2026-11) below.
 
 > **This README is a reference sheet for results, environment, and reproduction.** Motivation and interpretation live in the [blog post](https://kuberneteslab.dev/en/blog/agents-md-migration/).
 >
@@ -179,6 +181,14 @@ A `CLAUDE.md` that is itself a symlink is not affected, for the same reason
 condition C above is a control: the filesystem resolves it at open time.
 
 Details, method, and what was not verified: [studies/import-path-boundary](studies/import-path-boundary/RESULTS.md).
+
+## Re-checks after native support (2026-11)
+
+After Claude Code started reading AGENTS.md directly, I checked 3 things again while preparing the OSS Summit Japan 2026 talk (December 9). These are checks and one repeated run made while preparing the talk, not a campaign like the July measurement, and all ran on one MacBook Pro (M4 Pro, 48GB).
+
+- **Which file is loaded** ([studies/native-load-recheck](studies/native-load-recheck/RESULTS.md)): with the default setting of Claude Code 2.1.325, a `CLAUDE.local.md` or a `CLAUDE.md` in a parent folder kept `AGENTS.md` from being read, and the answers gave no sign that a file was left out. With both `CLAUDE.md` and `AGENTS.md` present, Claude Code read `CLAUDE.md` while OpenCode and Codex CLI read `AGENTS.md`.
+- **Whether it repeats** ([studies/demo-repeat](studies/demo-repeat/RESULTS.md)): I asked 4 tools (Claude Code, OpenCode, Codex CLI, goose) one at a time, 552 calls in total. Leaving out 4 Codex CLI answers with no usable word, the other 548 calls gave the same result every time: in a given folder, each tool read the same file or none. The median time differences between the conditions that read a file stayed within the difference between two measurements of the same folder.
+- **The 1-token gap** ([studies/one-token-gap](studies/one-token-gap/RESULTS.md)): a folder with only `CLAUDE.md` and a folder with only `AGENTS.md` differ by one input token because of the file name in the header Claude Code puts before the instruction file. The Claude tokenizer counts one more token for `CLAUDE` than for `AGENTS`.
 
 ## Limitations
 

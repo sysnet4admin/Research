@@ -1,0 +1,9 @@
+started 2026-11-17T15:23:34
+reps 30 seed 1117
+agents claude opencode codex goose
+conditions 1-agents-only 2-both 3-claude-only 4-local 5-import 1-agents-only#again
+claude: 2.1.326 (Claude Code)
+opencode: 1.18.19
+codex: codex-cli 0.161.0
+goose: 1.47.0
+ollama: ollama version is 0.32.15
