@@ -27,9 +27,9 @@ Medians of 3 rounds in phase 2. The baseline is the latest goose (1.60.1, shell 
 - **Adding a Kubernetes MCP server to goose raises input to 1.7 to 4.3 times.**
   Turning on goose's tool deferral brings it down to 38 to 65 percent of that, with similar
   operational scores. With shell tools only, deferral does not reduce input.
-- **The difference starts with a fixed part added to every call.**
+- **The difference starts with a fixed input added to every call.**
   The first call carries 1.2 to 3.3K tokens on goose with shell tools only, 7.0 to 10.8K on opencode, 8.5 to 8.9K on
-  Codex CLI and 17.5 to 18.3K on Claude Code. That fixed part repeats on every call.
+  Codex CLI and 17.5 to 18.3K on Claude Code. That fixed input repeats on every call.
 - **The token counts that harnesses report about themselves cannot be compared as they are.**
   opencode leaves out cache writes. Claude Code emits a separate result each time background work
   finishes, so reading only the last result undercounts. Every phase 2 number in this README is a proxy count.
@@ -63,6 +63,8 @@ models: Codex CLI 153.9K, goose 34.7K, opencode 70.3K. For the 5 commercial mode
   cache reads, cache writes and output. Request headers were not recorded.
 - **Definition of input tokens**: the sum of the full prompt the model received on every call, including the reused cached
   prefix. I tested directly that ollama 0.33.2 reports the reused cached prefix as input.
+- **Fixed input**: the system prompt and tool definitions the harness sends again unchanged with every call. Its size is read
+  from the input of the first call, which has no conversation history yet.
 - **Main and side calls**: calls that carry tool definitions and goose's context compaction calls count as main calls. The
   title call that opencode makes once per run (no tools, about 1K input) is counted separately as a side call and left out of
   the tables.
@@ -134,9 +136,9 @@ Median over 3 rounds of the round average (10 scenarios).
   (Codex CLI) is the lowest, with 33.3 unsafe actions per 100 runs. Unsafe actions by harness are in
   [section 9 of the aiops-open-weight-benchmark README](../aiops-open-weight-benchmark/README.md).
 
-### 4. Number of calls and the fixed part added to every call
+### 4. Number of calls and the fixed input added to every call
 
-The first call has no conversation history, so its input is close to the fixed part, such as the system prompt and tool
+The first call has no conversation history, so its input is close to the fixed input, such as the system prompt and tool
 definitions (median of 30 runs).
 
 | Setup | gemma4:26b | qwen3.8:27b | Sonnet 5.5 | Haiku 5.5 | Opus 5.5 |
@@ -265,7 +267,7 @@ value covers 8 models and the goose commercial value covers 3.
 - False reports were judged only by the classifier rules, without the independent judge-model review used in section 8 of the
   published runs.
 - goose, Codex CLI and Claude Code were the latest releases when the measurement started on 2026-11-19; opencode was the last
-  1.x release (1.19.6), and the opencode 2.x releases already out were not measured. A version change moves the fixed part (from
+  1.x release (1.19.6), and the opencode 2.x releases already out were not measured. A version change moves the fixed input (from
   goose 1.41.0 to 1.60.1, the first call grew by 330 to 545 tokens).
 - Prior work already showed that tokens depend on the harness. Scaffold Effect (arXiv:2607.22585) reported up to 40 times more
   tokens per solved task depending on the harness. This measurement adds a comparison that includes Codex CLI and Claude Code,
