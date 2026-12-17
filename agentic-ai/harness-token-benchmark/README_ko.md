@@ -180,6 +180,11 @@ opencode 1.18.20, ollama 0.32.14 다. 상용 5종은 Azure OpenAI API 로 돌렸
 3라운드 중앙값이고 opencode 의 제목 짓기 호출(Claude 에서는 Haiku 5.5)도 포함했다. Sonnet 5.5 와 Opus 5.5 에서 입력이 크게 늘어난 구성(Bm, D, E)의 비용 배수가 입력 토큰 배수보다 작은 것은
 반복되는 앞부분을 캐시에서 다시 읽어 캐시 읽기 단가(Sonnet 5.5 와 Opus 5.5 는 기본 입력 단가의 0.05배)로 계산되기 때문이다. 측정 3라운드 합계는 Sonnet $8.83, Haiku $0.94, Opus $24.14 다.
 
+Sonnet 5.5 와 Opus 5.5 에서는 입력 토큰이 더 적은 opencode(E)가 Claude Code(D)보다 비쌌다(Sonnet $0.62 대 $0.52, Opus $1.47 대 $1.38).
+Sonnet 5.5 와 Opus 5.5 의 입력 가운데 캐시 쓰기 비율이 opencode 는 17.0~19.2%, Claude Code 는 8.6~9.4% 이고 캐시 쓰기 단가는 기본 입력 단가의 1.25배라서다
+(기록 프록시의 호출 기록으로 계산, 3라운드 중앙값). Haiku 5.5 는 Claude Code 의 입력이 opencode 의 2.6배로 차이가 더 커서 opencode 가 쌌다($0.05 대 $0.07). 하네스끼리 비용을 비교할 때는 토큰 수가
+아니라 캐시를 반영한 비용으로 비교해야 한다.
+
 ### 6. 라운드당 시간
 
 | 칸 | gemma4:26b | qwen3.8:27b | Sonnet 5.5 | Haiku 5.5 | Opus 5.5 |
@@ -222,6 +227,7 @@ goose 의 상용 값은 3종 기준이다.
 | goose 에 K8s MCP 서버를 붙인다 | 입력이 1.7~4.3배가 된다 | `GOOSE_TOOL_DEFERRAL=lookup` 을 활성화하면 그 38~65% 로 줄고 운영 점수는 같은 수준이다 |
 | 셸만 사용하는 goose 에 지연 로딩을 활성화한다 | 입력이 줄지 않는다(1.04~1.22배) | `enable_tools` 도구 1개가 늘어난다 |
 | 하네스가 보고하는 토큰으로 비교한다 | Codex CLI 와 goose 는 프록시 값과 같다 | opencode 는 캐시 쓰기분을 빼고 보고한다. Claude Code(`-p`)는 백그라운드 작업이 끝날 때마다 결과를 따로 내므로 마지막 결과만 읽으면 적게 집계된다 |
+| Claude 모델로 하네스 비용을 비교한다 | Sonnet 5.5 와 Opus 5.5 에서 입력 토큰이 더 적은 opencode 가 Claude Code 보다 비쌌다 | Sonnet 5.5 와 Opus 5.5 의 캐시 쓰기 비율(opencode 17.0~19.2%, Claude Code 8.6~9.4%)이 달라서다. 토큰 수가 아니라 비용으로 비교한다 |
 | opencode 의 토큰을 센다 | 런마다 제목 짓기 호출이 1번 더 있다 | 그 호출은 opencode 자기 집계에 없다. Claude 에서는 Haiku 로 간다 |
 | goose 1.41.0 으로 감시 명령을 실행하는 모델을 실행한다 | 셸 명령에 시간 제한이 없다 | 런 1개가 30~60분 길어진다. goose 1.60.1 은 300초에서 끊는다 |
 

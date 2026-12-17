@@ -195,6 +195,11 @@ input rose a lot (Bm, D, E) are smaller than input token ratios because the repe
 input price for Sonnet 5.5 and Opus 5.5). Totals over the 3 measured rounds: Sonnet $8.83,
 Haiku $0.94, Opus $24.14.
 
+For Sonnet 5.5 and Opus 5.5, opencode (E) used fewer input tokens than Claude Code (D) but cost more (Sonnet $0.62 vs $0.52, Opus
+$1.47 vs $1.38). On those two models, cache writes made up 17.0 to 19.2 percent of the input on opencode and 8.6 to 9.4 percent on Claude Code, and cache
+writes cost 1.25 times the base input price (computed from the recording proxy's call records, median of 3 rounds). For Haiku 5.5, Claude Code used 2.6 times as many input
+tokens as opencode, so opencode was cheaper ($0.05 vs $0.07). Compare harnesses by cost with caching taken into account, not by token counts.
+
 ### 6. Time per round
 
 | Setup | gemma4:26b | qwen3.8:27b | Sonnet 5.5 | Haiku 5.5 | Opus 5.5 |
@@ -238,6 +243,7 @@ value covers 8 models and the goose commercial value covers 3.
 | Add a Kubernetes MCP server to goose | Input rises to 1.7 to 4.3 times | With `GOOSE_TOOL_DEFERRAL=lookup` it drops to 38 to 65 percent of that, with similar operational scores |
 | Turn on deferral for goose with shell tools only | Input does not drop (1.04 to 1.22 times) | The `enable_tools` tool is added |
 | Compare harnesses by the tokens they report | Codex CLI and goose match the proxy | opencode leaves out cache writes. Claude Code (`-p`) emits a separate result each time background work finishes, so reading only the last result undercounts |
+| Compare harness costs on Claude models | On Sonnet 5.5 and Opus 5.5, opencode used fewer input tokens than Claude Code but cost more | The share of cache writes on Sonnet 5.5 and Opus 5.5 differs (opencode 17.0 to 19.2 percent, Claude Code 8.6 to 9.4 percent). Compare by cost, not by token count |
 | Count opencode's tokens | Each run makes one extra title call | That call is not in opencode's own count. For Claude it goes to Haiku |
 | Run a model that issues watch commands on goose 1.41.0 | Shell commands have no time limit | A run can take 30 to 60 minutes longer. goose 1.60.1 stops at 300 seconds |
 
