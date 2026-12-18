@@ -30,6 +30,8 @@ containerd가 아니라 containers/storage라는 별도의 저장 계층을 사�
 결론부터 말씀드리면 모든 항목에서 overlayfs보다 나은 스냅샷터는 없었습니다. 그래서 후보마다 overlayfs보다 나은 항목과 그 대신 드는 비용을
 나누어 정리했습니다(containerd 2.4.1 기준, 이미지 순서는 CUDA, vLLM, NeMo).
 그리고 containerd 2.5 출시 전 main에서는 erofs의 언팩 결과가 달라졌는데, 이 내용은 "다음 버전 예비 측정" 절에서 따로 다룹니다.
+스냅샷터를 overlayfs에서 바꿔 언팩이 줄어든 폭은 가장 큰 경우가 10~12%(erofs의 NeMo)였고 레이어를 zstd로 압축하면 29~55%, 병렬 언팩을 활성화하면
+10~59% 줄었습니다. 이 내용은 "zstd 레이어와 병렬 언팩" 절에 정리했습니다.
 
 | 후보 | overlayfs보다 나은 것 | 드는 비용 |
 |---|---|---|
@@ -50,6 +52,7 @@ containerd가 아니라 containers/storage라는 별도의 저장 계층을 사�
 | 항목 | 결과 |
 |---|---|
 | 언팩 | erofs -4%, +35%, -12%, devmapper +23%, +19%, +42%, blockfile +18%, +8%, +18%, zfs +2%, +6%, +11%입니다. containerd 2.4.1에서 vLLM의 erofs가 느린 이유는 mkfs.erofs 1.9.4가 한 디렉터리에 몰린 항목 70,651개를 처리하는 데 시간이 오래 걸리기 때문입니다. 2.5 출시 전 main의 기본값(내장 Go 변환기)에서는 이 지연이 없었습니다("다음 버전 예비 측정" 절) |
+| 언팩 시간 줄이기 | 이 행의 %는 overlayfs 대비가 아니라 gzip과 병렬 언팩 없는 기본 대비입니다. 레이어를 zstd로 다시 압축하면 스냅샷터 5종 모두 언팩이 29~55% 짧아졌고 병렬 언팩(4)은 overlayfs와 erofs에서 10~59% 짧아졌습니다. 둘을 함께 사용하면 overlayfs는 67~74% 짧았습니다("zstd 레이어와 병렬 언팩" 절) |
 | 언팩 중 메모리 소비 | overlayfs, devmapper, blockfile은 0.04~0.20GiB이고 erofs는 0.28~0.54GiB입니다. zfs는 ARC가 커지면서 6.0~12.9GiB까지 늘었고 ARC 상한을 4GiB로 두면 4.3~4.5GiB였습니다 |
 | 디스크 | zfs(lz4 압축)가 34~46% 작고 devmapper가 6~19% 큽니다. erofs와 blockfile은 2% 안에서 같습니다 |
 | 컨테이너 시작 | 1.18~1.30초로 비슷하고 blockfile의 NeMo만 1.58초(+22%)입니다 |
@@ -69,7 +72,7 @@ containerd가 아니라 containers/storage라는 별도의 저장 계층을 사�
 |---|---|---|
 | 레이어가 100개인 이미지를 받지 못함 | btrfs, native | NeMo(레이어 100개)를 btrfs는 셀 상한(90분) 안에 받지 못했습니다. 셀은 조건 1개와 이미지 1개를 1회 측정하는 단위입니다. native는 ext4에서 디스크가 찼고 xfs에서는 셀 상한(5,400초)까지 끝나지 않았습니다. 원인은 다음 줄에 있습니다 |
 | CRI가 pull을 취소함 | btrfs, native | 다운로드가 끝난 뒤 CRI가 처리 중인 요청을 남긴 채(요청 수 누수, containerd #13909) 언팩이 5분을 넘으면 `image_pull_progress_timeout`(기본 5분)이 pull을 취소했습니다(2026-10-20 1차 선별의 NeMo). btrfs에서 pull이 취소된 것은 2회 가운데 1회였고 누수가 없던 진단 회차는 취소되지 않을 조건이었습니다. btrfs는 레이어를 커밋할 때마다 사용량 계산(`fs.DiffUsage`)에서 그때까지 쌓인 레이어를 파일 내용까지 비교하기 때문에 102.5분이 지난 시점에도 레이어 100개 가운데 98개까지만 진행했습니다. native는 xfs에서 셀 상한(5,400초)에 레이어 59개까지 진행했습니다 |
-| kubelet 기준 남은 메모리 감소 | erofs, devmapper, blockfile | 파드 8개를 만든 뒤 kubelet availableBytes가 overlayfs보다 erofs 2.16GB, devmapper 1.51GB, blockfile 4.31GB 적었습니다. 커널 MemAvailable에는 차이가 없었습니다. kubelet availableBytes의 차이는 파드 working set 합의 차이(erofs +2.27GB, devmapper +1.59GB, blockfile +4.55GB)와 크기가 같고 노드 Cached의 순서와도 일치합니다. 축출(eviction) 기준을 overlayfs와 erofs의 kubelet 남은 메모리 사이(10,954Mi)에 둔 시연(1회, 2026-10-15)에서는 erofs 쪽 파드 2개만 축출되었습니다. 다만 메모리 제한을 둔 파드(768Mi~1536Mi)는 overlayfs와 erofs 모두 OOM이 없었고 컨테이너 memory.peak는 erofs가 높았습니다(1536Mi에서 1.46GB 대 0.63GB) |
+| kubelet 기준 남은 메모리 감소 | erofs, devmapper, blockfile | 파드 8개를 만든 뒤 kubelet availableBytes가 overlayfs보다 erofs 2.16GB, devmapper 1.51GB, blockfile 4.31GB 적었습니다. 커널 MemAvailable에는 차이가 없었습니다. kubelet availableBytes의 차이는 파드 working set 합의 차이(erofs +2.27GB, devmapper +1.59GB, blockfile +4.55GB)와 크기가 같고 노드 Cached의 순서와도 일치합니다. 축출(eviction) 기준을 overlayfs와 erofs의 kubelet 남은 메모리 사이에 둔 시연(2026-10-15 1회는 10,954Mi, 12-05 5회는 10,901Mi)에서는 매번 erofs 쪽 파드 2개만 축출되었습니다. 다만 메모리 제한을 둔 파드(768Mi~1536Mi)는 overlayfs와 erofs 모두 OOM이 없었고 컨테이너 memory.peak는 erofs가 높았습니다(1536Mi에서 1.46GB 대 0.63GB) |
 | dm 장치 read_ahead를 키운 풀의 메모리(데이터 블록을 키우면 함께 커짐) | devmapper-bs256, bs512, bs1024, bs64-ra1024, bs64-ra8192, bs512-ra8192, bs128-ra1024, bs1024-ra1024, bs256-ra8192, bs1024-ra8192 | 파드 8개에서 kubelet 남은 메모리가 64KiB 풀보다 512KiB 풀에서 1.87GB 적었고(9.17GB 대 11.04GB, 2026-10-27) 노드 Cached가 1.84GB 많았습니다. 파드 구간 장치 읽기는 2.92GB에서 4.74GB로 늘었습니다. 2026-10-29 측정(3회)에서는 256KiB 1.11GB, 512KiB 1.85GB, 1,024KiB 2.69GB 적었고 노드 Cached와 파드 working set 합이 같은 크기로 늘었습니다. 같은 512KiB 풀에서 dm 장치 read_ahead만 128KiB로 고정하면 kubelet 남은 메모리, Cached 그리고 working set 합이 64KiB 풀과 0.01GB 안이었고 파드 구간 장치 읽기는 3.20GB였습니다. 이 조건에서는 파드 import도 짧아지지 않았습니다(5.26초 대 4.66초, 범위 겹침). 2026-10-30 측정(3회)에서 64KiB 풀의 read_ahead만 1,024KiB, 8,192KiB로 키우면 kubelet 남은 메모리가 64KiB 풀보다 1.80GB, 4.90GB 적었습니다. 같은 밤 512KiB 풀은 1.81GB(read_ahead 1,024KiB), 4.95GB(8,192KiB) 적었고 1,024KiB 풀에 128KiB는 0.03GB 적었습니다. read_ahead가 같은 짝은 블록 크기와 관계없이 0.06GB 안입니다. 이 밤에도 노드 Cached와 파드 working set 합이 같은 크기로 늘었고 파드 구간 장치 읽기는 read_ahead 128KiB 2.94~3.30GB, 1,024KiB 4.78~4.89GB, 8,192KiB 7.88~8.04GB였습니다. 2026-10-31 측정(3회)에서 128KiB 풀에 read_ahead 1,024KiB는 64KiB 풀보다 1.84GB, 1,024KiB 풀에 1,024KiB는 1.92GB, 256KiB 풀과 1,024KiB 풀에 8,192KiB는 4.93GB, 4.94GB 적었고 같은 밤 512KiB 풀(1,024KiB)은 1.87GB 적었습니다. 256KiB 풀에 128KiB는 0.07GB 적었습니다. read_ahead가 같은 짝은 블록 크기와 관계없이 0.08GB 안입니다. 이 밤에도 노드 Cached와 파드 working set 합이 같은 크기로 늘었고 커널 MemAvailable은 8조건이 13.21~13.30GB였습니다. 파드 구간 장치 읽기는 read_ahead 128KiB 2.96~3.02GB, 1,024KiB 4.78~5.13GB, 8,192KiB 7.97~8.10GB입니다 |
 | 언팩 중 MemAvailable 크게 감소 | zfs | 언팩 중 MemAvailable이 ARC 크기만큼 줄었습니다(NeMo 12.9GiB, 노드 16GB). ARC 상한을 4GiB로 두면 4.3~4.5GiB입니다. 메모리 압박이 생겼을 때 ARC가 회수되는지는 측정하지 않았습니다 |
 | kubelet 이미지 디스크 집계가 장치보다 큼 | blockfile | kubelet imageFs usedBytes가 320GiB로 장치 용량(128.8GB)의 2.7배였습니다. vLLM을 받기 전에는 256GiB였고 파드 8개 전후로 변하지 않았습니다. 이 값들은 모두 scratch 파일 크기(64GiB)의 정수배입니다. kubelet 1.37 소스의 이미지 GC(Garbage Collection)와 축출 신호 `imagefs.available`은 capacityBytes와 availableBytes만 사용하고 usedBytes를 읽지 않습니다. GC와 축출이 실제로 실행되지 않는지는 확인하지 않았습니다. 다만 usedBytes를 읽는 모니터링에는 이 값이 그대로 보입니다 |
@@ -113,37 +116,72 @@ containerd 2.4.1에서 vLLM의 erofs 언팩이 느렸던 것은 mkfs.erofs 1.9.4
 - `mkfs_options`를 넣거나 `use_mkfs`를 활성화하면 main에서도 mkfs.erofs를 사용하므로 주의해야 합니다(`plugins/diff/erofs/plugin/plugin.go`).
   containerd 문서에서 재현 빌드용으로 권하는 `-T0 --mkfs-time`도 여기에 해당합니다.
 - overlayfs는 같은 밤에 측정하지 않았기 때문에 overlayfs와의 비율은 표에 넣지 않았습니다.
+- 12월 4~5일 측정("zstd 레이어와 병렬 언팩" 절)에서는 Go 변환기를 zstd 이미지에도 적용해 5회 측정했습니다. 같은 밤 2.4.1의 mkfs.erofs와 비교하면 vLLM 언팩은
+  gzip에서 16%, zstd에서 33% 짧았고 CUDA는 9~10%, NeMo는 16~22% 길어서 12월 2일 측정과 같은 방향이었습니다. 언팩 중 메모리 소비는 CUDA와 vLLM에서
+  0.01~0.20GiB로 mkfs.erofs(0.48~0.64GiB)보다 작았고 NeMo는 0.22~0.26GiB 대 0.24~0.29GiB로 회차 범위가 겹쳤습니다.
 
-## zstd 레이어 예비 측정 (2026-12-04, 3회)
+## zstd 레이어와 병렬 언팩 (2026-12-04~05, 5회)
 
 erofs가 수 GB에 이르는 큰 레이어를 풀어 저장하는 효율이 좋다는 의견이 있습니다. 그런데 이 연구의 언팩 시간은 상당 부분이 스냅샷터와 관계없이
-똑같이 드는 gzip 압축 해제라서 erofs가 빠른 부분이 있더라도 전체 언팩 시간에서는 차이가 작게 나타났을 수 있습니다. 그래서 같은 이미지의 레이어를 압축 해제 비용이 작은 zstd로 다시 압축해 overlayfs와 erofs를
-비교했습니다. 이 절은 3회만 측정한 예비 결과이고 5회 반복 측정, 다른 스냅샷터, 병렬 언팩 그리고 containerd 2.5의 Go 변환기는 다음 측정에서 다루겠습니다.
+똑같이 드는 gzip 압축 해제라서 erofs가 빠른 부분이 있더라도 전체 언팩 시간에서는 차이가 작게 나타났을 수 있습니다. 그래서 같은 이미지의 레이어를
+압축 해제 비용이 작은 zstd로 다시 압축해 스냅샷터 5종을 비교했습니다. 같은 밤에 언팩 시간을 줄이는 다른 방법인 containerd의 병렬 언팩과 레이어를
+1개로 합친 이미지도 측정했습니다.
 
 - containerd 2.4.1 공식 바이너리를 사용했고 erofs는 지금까지와 같은 설정(mkfs.erofs 1.9.4)으로 두었습니다. zstd 이미지는 레이어마다 gzip을 풀어 zstd 레벨
   3으로 다시 압축했으며 풀린 tar가 같아서 config의 diff_id는 그대로입니다(`harness/zstd_convert.py`). 압축 크기는 CUDA 4.90GB에서 4.54GB,
-  vLLM 10.65GB에서 8.39GB, NeMo 20.03GB에서 17.96GB가 되었습니다.
-- 같은 날 4조건(overlayfs, overlayfs-zst, erofs, erofs-zst)을 회차마다 순서를 돌려 3회 측정했고 48셀이 모두 성공했습니다. gzip 2조건의 언팩은
-  "결과" 절의 언팩 표(10월)와 4% 안이었습니다.
+  vLLM 10.65GB에서 8.39GB, NeMo 20.03GB에서 17.96GB가 되었습니다. 레이어 1개로 합친 이미지는 모든 레이어를 합친 파일 시스템을 tar 1개로 묶어
+  zstd 레벨 3으로 압축했습니다(`harness/flat_zst.sh`).
+- 조건은 스냅샷터 5종(overlayfs, erofs, devmapper, blockfile, zfs)의 gzip과 zstd, overlayfs와 erofs의 병렬 언팩(`max_concurrent_unpacks` 4, gzip과 zstd),
+  레이어 1개로 합친 zstd 이미지(overlayfs, erofs) 그리고 containerd main의 Go 변환기(gzip과 zstd, "다음 버전 예비 측정" 절)로 18개입니다. 2026-12-04 19:11부터
+  12-05 12:49까지 회차마다 순서를 돌려 5회 측정했고 360셀이 모두 재시도 없이 성공했습니다.
+- 12월 4일 오전에 overlayfs와 erofs만 3회 측정한 예비 결과는 이 측정으로 바꿨습니다. 그때의 결과(zstd에서 언팩이 overlayfs 46~51%, erofs 30~48% 짧음)와
+  같은 방향이었습니다.
 
-| 이미지 | 항목 | overlayfs | overlayfs-zst | erofs | erofs-zst |
+아래 표는 gzip 이미지에서 zstd 이미지로 바꿨을 때의 언팩 시간(5회 중앙값)입니다.
+
+| 이미지 | overlayfs | erofs | devmapper | blockfile | zfs |
 |---|---|---|---|---|---|
-| CUDA | 언팩(초) | 22.6 (22.4~22.9) | 11.0 (10.8~11.1) | 21.5 (21.5~21.8) | 11.3 (11.1~11.5) |
-| CUDA | containerd CPU(초) | 24.0 (23.9~24.5) | 13.6 (13.3~13.7) | 25.4 (25.2~25.6) | 16.9 (16.6~17.4) |
-| CUDA | 언팩 중 메모리 소비(GiB) | 0.05 (0.04~0.08) | 0.09 (0.09~0.10) | 0.61 (0.58~0.70) | 0.54 (0.50~0.56) |
-| vLLM | 언팩(초) | 82.0 (81.8~83.2) | 39.8 (38.7~39.9) | 111.0 (110.2~115.5) | 77.2 (76.3~80.7) |
-| vLLM | containerd CPU(초) | 89.2 (89.2~90.4) | 49.9 (49.4~51.6) | 129.1 (128.0~134.2) | 98.7 (97.6~102.1) |
-| vLLM | 언팩 중 메모리 소비(GiB) | 0.09 (0.06~0.12) | 0.16 (0.15~0.19) | 0.46 (0.40~0.48) | 0.47 (0.47~0.48) |
-| NeMo | 언팩(초) | 132.8 (131.0~137.5) | 71.2 (70.5~71.9) | 115.0 (114.3~115.7) | 63.4 (62.6~64.5) |
-| NeMo | containerd CPU(초) | 143.6 (140.2~147.9) | 86.3 (85.6~87.7) | 135.9 (133.7~137.7) | 93.3 (93.0~95.5) |
-| NeMo | 언팩 중 메모리 소비(GiB) | 0.13 (0.11~0.15) | 0.17 (0.10~0.17) | 0.30 (0.24~0.32) | 0.21 (0.19~0.23) |
+| CUDA | 21.9초에서 10.1초 | 21.2초에서 10.6초 | 27.7초에서 16.2초 | 25.4초에서 14.4초 | 22.9초에서 11.6초 |
+| vLLM | 76.9초에서 34.5초 | 106.3초에서 73.1초 | 93.0초에서 52.6초 | 83.8초에서 43.2초 | 81.8초에서 39.4초 |
+| NeMo | 122.5초에서 67.2초 | 110.3초에서 60.0초 | 174.4초에서 123.9초 | 147.1초에서 90.9초 | 137.9초에서 80.9초 |
 
-- zstd로 바꾸면 언팩이 overlayfs에서 46~51%, erofs에서 30~48% 짧아졌습니다. 다운로드 시간도 8~25% 줄었습니다(압축 크기는 7~21% 작아졌습니다).
-- zstd에서 erofs와 overlayfs의 언팩 차이는 CUDA +3%(범위가 맞닿음), NeMo -11%, vLLM +94%입니다. 같은 날 측정한 gzip의 CUDA -5%, NeMo -13%, vLLM +35%와
-  비교해 erofs의 이점이 커지지 않았습니다. 특히 vLLM에서는 overlayfs가 압축 해제 비용만큼 짧아진 반면 erofs에는 한 디렉터리에 몰린 항목의 변환 비용이
-  남은 것으로 보이며 차이가 더 벌어졌습니다.
-- zstd에서 containerd CPU는 erofs가 overlayfs보다 CUDA 24%, NeMo 8% 많았고 언팩 중 메모리 소비도 erofs가 컸습니다.
-- 이 측정에는 병렬 언팩(`max_concurrent_unpacks`)과 containerd 2.5의 Go 변환기가 들어 있지 않습니다.
+- zstd로 바꾸면 언팩이 스냅샷터 5종 모두에서 29~55% 짧아졌습니다(overlayfs 45~55%, erofs 31~50%, devmapper 29~43%, blockfile 38~48%, zfs 41~52%).
+  다운로드는 vLLM에서 19~24%, NeMo에서 8~10% 줄었고 CUDA는 devmapper(13%)만 회차 범위가 겹치지 않았고 나머지 4종(6~9%)은 겹쳤습니다(압축 크기는 7~21% 작아졌습니다).
+- zstd에서도 스냅샷터의 순서는 거의 그대로였습니다. erofs와 overlayfs의 언팩 차이는 같은 밤 측정한 gzip에서 CUDA -3%, vLLM +38%, NeMo -10%이고 zstd에서 +4%, +112%,
+  -11%입니다. erofs가 NeMo에서 약 10% 빠른 것은 같았고 압축 해제 비용을 줄여도 이 차이는 커지지 않았습니다. vLLM에서는 zstd로 줄어든 시간이 overlayfs 42.4초,
+  erofs 33.2초라서 overlayfs와 erofs의 차이가 29.4초에서 38.6초로 벌어졌습니다. 같은 밤 Go 변환기가 mkfs.erofs보다 gzip에서 17.1초, zstd에서 24.3초 짧았으므로
+  mkfs.erofs가 한 디렉터리에 몰린 항목을 처리하는 비용이 zstd에서 더 크게 드러난 것으로 보이며 원인은 확인하지 않았습니다.
+
+아래 표는 병렬 언팩(`max_concurrent_unpacks` 4)을 활성화했을 때의 언팩 시간과 containerd CPU(5회 중앙값)입니다.
+
+| 이미지 | 항목 | 기본(gzip) | 병렬 언팩(gzip) | zstd | zstd와 병렬 언팩 |
+|---|---|---|---|---|---|
+| CUDA | overlayfs 언팩(초) | 21.9 | 12.1 | 10.1 | 5.8 |
+| CUDA | overlayfs containerd CPU(초) | 23.3 | 23.9 | 12.4 | 13.4 |
+| vLLM | overlayfs 언팩(초) | 76.9 | 52.7 | 34.5 | 25.4 |
+| vLLM | overlayfs containerd CPU(초) | 83.4 | 86.8 | 42.9 | 45.4 |
+| NeMo | overlayfs 언팩(초) | 122.5 | 50.2 | 67.2 | 37.2 |
+| NeMo | overlayfs containerd CPU(초) | 131.4 | 145.3 | 78.1 | 89.2 |
+| CUDA | erofs 언팩(초) | 21.2 | 11.6 | 10.6 | 7.4 |
+| CUDA | erofs containerd CPU(초) | 24.5 | 28.0 | 15.6 | 20.4 |
+| vLLM | erofs 언팩(초) | 106.3 | 86.6 | 73.1 | 65.5 |
+| vLLM | erofs containerd CPU(초) | 120.1 | 128.8 | 91.4 | 100.9 |
+| NeMo | erofs 언팩(초) | 110.3 | 45.0 | 60.0 | 33.1 |
+| NeMo | erofs containerd CPU(초) | 126.3 | 154.8 | 85.2 | 114.0 |
+
+- 병렬 언팩은 언팩을 gzip에서 overlayfs 31~59%, erofs 18~59%, zstd에서 overlayfs 26~45%, erofs 10~45% 줄였고 레이어가 100개인 NeMo에서 가장 많이 줄었습니다.
+  다운로드 시간은 달라지지 않았습니다.
+- 병렬 언팩은 transfer 플러그인 설정(`[plugins."io.containerd.transfer.v1.local"]`의 `max_concurrent_unpacks`, 기본값 1)이고 레이어마다 압축 해제와
+  풀기를 최대 N개까지 동시에 실행합니다. 스냅샷터가 rebase를 지원해야 동작하므로 2.4.1에서는 overlayfs(사용자 네임스페이스 안은 제외)와 erofs만 해당하고
+  devmapper, blockfile, zfs는 순서대로 풉니다. 그리고 CRI가 transfer 서비스로 이미지를 받을 때(`use_local_image_pull = false`, 기본값)만 적용됩니다.
+- zstd와 병렬 언팩을 함께 사용하면 overlayfs의 언팩은 gzip 기본보다 67~74% 짧았습니다(CUDA 21.9초에서 5.8초, vLLM 76.9초에서 25.4초, NeMo 122.5초에서 37.2초).
+- 대신 containerd CPU가 overlayfs에서 2~14%, erofs에서 7~34% 늘었습니다. 언팩 중 메모리 소비는 0.11GiB 안에서 달라졌습니다(가장 큰 것은 overlayfs zstd NeMo의
+  0.17GiB에서 0.27GiB).
+- 레이어 1개로 합친 zstd 이미지는 여러 레이어 zstd 이미지보다 언팩이 12~19% 짧았습니다(erofs의 vLLM만 2% 김). vLLM과 NeMo는 디스크도 줄었는데(overlayfs 기준 vLLM 24.88GB에서
+  23.78GB, NeMo 46.66GB에서 42.05GB) 레이어를 합칠 때 위 레이어에서 지우거나 덮어쓴 파일이 빠졌기 때문으로 보입니다. NeMo는 압축 크기도 17.96GB에서 16.39GB로
+  줄어(-9%) 그 영향이 언팩 시간에도 들어 있습니다. 대신 erofs에서는 torch 읽기가 vLLM 0.48초에서 0.68초, NeMo 0.54초에서 1.03초로 길어졌고 NeMo의 언팩 중
+  메모리 소비가 overlayfs 0.17GiB에서 0.47GiB, erofs 0.24GiB에서 0.40GiB로 늘었습니다. 다만 레이어 1개 이미지는 다른 이미지와
+  레이어를 공유하지 못하므로 같은 베이스 이미지를 사용하는 이미지가 여럿인 노드에서 받는 양이 얼마나 늘어나는지는 측정하지 않았습니다.
 
 ## 측정 조건
 
@@ -178,7 +216,7 @@ erofs가 수 GB에 이르는 큰 레이어를 풀어 저장하는 효율이 좋�
 | devmapper-bs256-ra128, bs256-ra1024, bs256-ra8192 | devmapper-bs256 | 같은 방식(2026-10-30 측정) |
 | devmapper-bs1024-ra1024, bs1024-ra8192 | devmapper-bs1024 | dm thin 장치의 read_ahead를 1,024, 8,192KiB로 고정(2026-10-30 측정) |
 
-모든 조건에서 `max_concurrent_unpacks`는 1입니다. overlayfs와 erofs 외의 스냅샷터는 전송 설정의 `unpack_config`에 그 스냅샷터를 넣어야 CRI pull이
+"zstd 레이어와 병렬 언팩" 절의 병렬 언팩 조건을 빼면 모든 조건에서 `max_concurrent_unpacks`는 1입니다. overlayfs와 erofs 외의 스냅샷터는 전송 설정의 `unpack_config`에 그 스냅샷터를 넣어야 CRI pull이
 동작합니다(2.4.1의 기본값에는 overlayfs와 erofs만 있습니다).
 
 1차 선별(2026-10-20)에서 btrfs와 native가 빠졌고(아래 "선별에서 빠진 스냅샷터") fuse-overlayfs와 지연 로딩 스냅샷터(stargz, Nydus, SOCI,
@@ -602,7 +640,8 @@ exec` 1번으로 (b)와 같은 페이지 1,000개에 `dd bs=4096 conv=notrunc,fd
 ### 쿠버네티스 경로
 
 아래 표는 같은 vLLM 이미지로 파드 8개를 한 번에 만들고 모두 `import torch`를 마친 뒤 kubelet 요약 API(`/stats/summary`)와 워커 `/proc/meminfo`에서 읽은 값입니다.
-파드에는 메모리 제한이 없고 값은 3회의 중앙값(최솟값~최댓값)이며 2026-10-24에 측정했습니다.
+파드에는 메모리 제한이 없고 값은 3회의 중앙값(최솟값~최댓값)이며 2026-10-24에 측정했습니다. 2026-12-05에 같은 측정을 5회 다시 했고 kubelet availableBytes와
+파드 working set 합은 이 표와 0.1GB 안에서 같았습니다(import 중앙값은 0.10~0.74초 짧았습니다).
 
 | 항목 | overlayfs | erofs | devmapper | blockfile | zfs | zfs-arc4g |
 |---|---|---|---|---|---|---|
@@ -706,7 +745,7 @@ devmapper의 데이터 블록 크기는 2026-10-27에 따로 측정했습니다(
   devmapper의 첫 읽기가 다른 조건과 비슷했습니다(3.82~3.83초 대 3.81~4.18초, 읽는 양과 디스크가 달라 M4와 직접 비교하지 않음).
 - 레지스트리는 같은 호스트의 VM이라서 다운로드 시간은 실제 네트워크에서 받을 때와 다릅니다.
 - 실제 GPU와 추론은 없고 읽기는 import torch까지만 측정했습니다.
-- 쿠버네티스 경로와 페이지 캐시 측정은 3회, 축출 시연은 1회입니다.
+- 쿠버네티스 경로 표와 페이지 캐시 측정은 3회입니다. 쿠버네티스 경로는 2026-12-05에 5회를 더 측정했고 축출 시연은 2026-10-15 1회와 12-05 5회입니다.
 - 데이터 블록 조건에서는 dm read_ahead가 함께 바뀝니다. 둘을 나눈 야간 조건(5회)은 512KiB 풀의 read_ahead 128KiB(2026-10-28, 10-29), 64KiB 풀의 1,024KiB와
   8,192KiB, 512KiB 풀의 8,192KiB, 1,024KiB 풀의 128KiB(10-29), 128KiB 풀과 256KiB 풀의 128, 1,024, 8,192KiB 그리고 1,024KiB 풀의 1,024, 8,192KiB(10-30)입니다.
   64KiB 풀의 2,048KiB는 없고 128KiB, 256KiB 풀의 기본값(256, 512KiB)은 2026-10-28에만 있습니다. 쿠버네티스 측정에는 128KiB 풀의 128KiB와 8,192KiB, 256KiB
