@@ -1,0 +1,109 @@
+# goose 트레이스 셀용 매니페스트(2026-11-19). 기존 자원은 건드리지 않고 새 이름으로만 더한다.
+# - otel-collector-gt: OTLP gRPC(4317, 게이트웨이용)와 HTTP(4318, goose 용)를 받는 수집기. debug exporter 로 스팬을 로그에 찍는다.
+#   호스트의 goose 가 보낼 수 있게 LoadBalancer 로 연다(MetalLB 풀 .100~.120).
+# - reflect-agw: agent-router-study 의 reflect 파드(받은 헤더와 _meta 를 돌려주는 MCP 서버)를 agentgateway 뒤 /rf 로 붙인다.
+#   기존 reflect Service 에는 레이블이 없어 선택자용 Service 를 따로 둔다.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: otel-collector-gt-config
+  namespace: agentgateway-system
+data:
+  config.yaml: |
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+          http:
+            endpoint: 0.0.0.0:4318
+    processors:
+      batch:
+        timeout: 1s
+    exporters:
+      debug:
+        verbosity: detailed
+    service:
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [batch]
+          exporters: [debug]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: otel-collector-gt
+  namespace: agentgateway-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: otel-collector-gt }
+  template:
+    metadata:
+      labels: { app: otel-collector-gt }
+    spec:
+      containers:
+        - name: otelcol
+          image: docker.io/otel/opentelemetry-collector:0.160.0
+          args: ["--config=/conf/config.yaml"]
+          ports:
+            - containerPort: 4317
+            - containerPort: 4318
+          volumeMounts:
+            - name: conf
+              mountPath: /conf
+      volumes:
+        - name: conf
+          configMap: { name: otel-collector-gt-config }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: otel-collector-gt
+  namespace: agentgateway-system
+spec:
+  type: LoadBalancer
+  selector: { app: otel-collector-gt }
+  ports:
+    - { name: grpc, port: 4317, targetPort: 4317 }
+    - { name: http, port: 4318, targetPort: 4318 }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: reflect-agw
+  namespace: mcp-pilot
+  labels: { app: reflect-agw }
+spec:
+  selector: { app: reflect }
+  ports:
+    - port: 80
+      targetPort: 9200
+      appProtocol: agentgateway.dev/mcp
+---
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: reflect-agw
+  namespace: mcp-pilot
+spec:
+  mcp:
+    sessionRouting: Stateless
+    targets:
+      - name: reflect
+        selector:
+          services:
+            matchLabels: { app: reflect-agw }
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: reflect-agw
+  namespace: mcp-pilot
+spec:
+  parentRefs:
+    - { group: gateway.networking.k8s.io, kind: Gateway, name: agentgateway-proxy, namespace: agentgateway-system }
+  rules:
+    - matches: [{ path: { type: PathPrefix, value: /rf } }]
+      backendRefs: [{ group: agentgateway.dev, kind: AgentgatewayBackend, name: reflect-agw }]

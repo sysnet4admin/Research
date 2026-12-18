@@ -143,6 +143,11 @@ call has confirmed it.
    as #2904 does not reproduce on either route, which matches the fix in
    #3059. Exporting spans cost under 0.2 ms at p50 at 100 rps, within
    measurement noise.
+   A client that sends trace context only in `_meta`, with no header
+   (goose 1.60.1), does not keep its trace once gateway tracing is enabled
+   (v1.7.0, 2026-11-19; see "Trace context only in `_meta`, no header" under
+   the numbers).
+
 6. **The gateway costs 0.2 to 0.8 ms at p50 depending on how clients
    connect, and it does not lower the tail.** With a new connection per
    call, p50 rose by 0.2 to 0.3 ms and median p99 was equal (200 rps) or
@@ -201,6 +206,7 @@ call has confirmed it.
 | Adding rules and worrying about latency | No need | No difference up to 21 rules |
 | Hiding a large tool set behind an allowlist | Yes | The client gets a short list, but `tools/list` still costs what the server's full list costs; the gateway filters after fetching all of it |
 | Distributed tracing | Yes | Propagated in both the header and `_meta`. With gateway tracing enabled, span parenting is correct as well, and exporting 100% of spans costs within noise |
+| One trace from the agent through the gateway | Yes for clients that send a header. No for clients that send only `_meta` (goose) on v1.7.0 and v1.8.1 | With gateway tracing on, a new trace starts and splits from the client trace. PR #4959, which changes this, is under review (2026-12-15) |
 
 ![Three rejection shapes](figures/rejection-shapes-en.svg)
 
@@ -465,6 +471,38 @@ Values are medians of five cells in ms; per-round differences range from
 Span parenting was checked separately with three traces through the MCP route
 and three through a plain HTTP route. In all six the outgoing span was nested
 under the incoming one.
+
+### Trace context only in `_meta`, no header (2026-11-19, goose 1.60.1, v1.7.0)
+
+Since 1.55 (#12697), goose passes the traceparent and tracestate sent by its ACP client into `_meta` of MCP `tools/call`
+and does not put them in HTTP headers, which is the place SEP-414 (Final) of the MCP spec defines. I checked whether such
+a client keeps its trace through the gateway.
+
+I ran goose 1.60.1 over ACP and sent a prompt carrying a random traceparent per run (with the cell name in tracestate) to
+an MCP server (reflect) that returns the HTTP headers and `params._meta` it received. The cells are direct (C0), gateway
+with tracing off (G0), tracing on (G1), and tracing on with goose's own OTLP export (G2), 5 runs each. Host M4, cluster
+aaif-benchmark (Kubernetes 1.37.0), agentgateway v1.7.0, model gemini-3.8-flash (Vertex AI), OTel Collector 0.160.0. All
+20 runs gave the same verdict.
+
+| Cell | `_meta.traceparent` the server received | Header traceparent the server received | `_meta.tracestate` the server received | Spans in the collector |
+|---|---|---|---|---|
+| C0 direct | Client trace, parent is the client | None | Client value | n/a |
+| G0 tracing off | Client trace, parent is the client | None | Client value | n/a |
+| G1 tracing on | New trace started by the gateway | Same new trace | Client value unchanged | 4 gateway spans, incoming span is the root |
+| G2 tracing and goose OTLP | New trace started by the gateway | Same new trace | Client value unchanged | 6 goose spans in the client trace, 4 gateway spans in the new trace |
+
+- With tracing off, the gateway leaves `_meta` alone and the server receives the client's trace as sent.
+- With tracing on, the gateway reads the incoming traceparent only from HTTP headers. With no header, it starts a new
+  trace and writes that value into the outgoing header and `_meta.traceparent`. So when you observe the agent and the
+  gateway together, the trace splits in two at the gateway. `_meta.tracestate` kept the value the client sent and no tracestate
+  header reached the server, so `_meta` carried the gateway's new traceparent next to the client's tracestate.
+- In the v1.7.0 code, `TraceParent::from_request` in `telemetry/trc.rs` reads only headers, and `stamp_trace_context` in
+  `mcp/upstream/mod.rs` writes the outgoing `_meta`, so SEP-414 is implemented only on the outgoing side. Preferring the
+  header is a standard choice for an HTTP proxy, and the gateway span starts before the MCP body is parsed.
+- PR #4959, opened on 2026-12-15 and awaiting review, uses an incoming `_meta.traceparent` as the parent of the MCP
+  request span and attaches the header trace as a link. Its description says main still reads only headers on the
+  incoming side, so v1.8.1 (2026-12-01) behaves the same. I will update this section once it is merged and released.
+- To reproduce: `goose-trace/` (`run_goose_trace.sh`, `acp_client.py`, `analyze.py`, `k8s/goose-trace.yaml`).
 
 ### The three argument-control paths (2026-09-09, v1.5.0)
 
