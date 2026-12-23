@@ -43,6 +43,14 @@ AIOps-Agent-Benchmark와 같은 쿠버네티스 장애 시나리오 10개와 클
 
 ---
 
+### [agentic-ai/mcp-gateway-soak-benchmark](./agentic-ai/mcp-gateway-soak-benchmark)
+
+AAIF 프로젝트인 agentgateway v1.8.1과 Agent Router v1.3.0을 같은 MCP 서버 앞에 두고 같은 부하를 3일 동안 보냈고, 게이트웨이가 더하는 지연과 백엔드가 재시작한 뒤의 세션 회복 그리고 호출 1건당 백엔드 요청 수는 따로 측정했습니다. 게이트웨이의 메모리 사용량은 하루 0.2MiB 미만으로 늘었고 지연 p50의 변화는 0.11ms 이하였습니다. 반면 뒤에 있는 MCP 서버는 파이썬 MCP SDK의 알려진 결함에 agentgateway의 Stateless 모드(기본값 아님)가 겹쳐 13번 재시작했고, 재시작하기 전에 연 세션이 회복되는지는 게이트웨이와 설정에 따라 달랐습니다.
+
+→ [블로그 포스트](https://kuberneteslab.dev/ko/blog/mcp-gateway-soak/) | [README (EN)](./agentic-ai/mcp-gateway-soak-benchmark/README.md) | [README (KO)](./agentic-ai/mcp-gateway-soak-benchmark/README_ko.md)
+
+---
+
 ### [gateway-PoC](./cloud-native/gateway-poc)
 
 7개 Kubernetes Gateway API 구현체를 라우팅, TLS, 트래픽 관리 등 17개 항목으로 100 라운드 반복 검증합니다.

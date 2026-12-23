@@ -43,6 +43,14 @@ Measures how many tokens the same model uses on different agent harnesses (goose
 
 ---
 
+### [agentic-ai/mcp-gateway-soak-benchmark](./agentic-ai/mcp-gateway-soak-benchmark)
+
+Sends the same load for three days to two AAIF gateways, agentgateway v1.8.1 and Agent Router v1.3.0, in front of one MCP server, and measures the latency they add, recovery after a backend restart, and backend requests per call separately. Key findings: gateway memory grew by less than 0.2 MiB per day and p50 latency changed by at most 0.11 ms, the MCP server behind them restarted 13 times because of a known Python MCP SDK defect that agentgateway's non-default Stateless mode made worse, and whether sessions opened before a restart recover depends on the gateway and its settings.
+
+→ [Blog post](https://kuberneteslab.dev/en/blog/mcp-gateway-soak/) | [README (EN)](./agentic-ai/mcp-gateway-soak-benchmark/README.md) | [README (KO)](./agentic-ai/mcp-gateway-soak-benchmark/README_ko.md)
+
+---
+
 ### [gateway-PoC](./cloud-native/gateway-poc)
 
 Validates seven Kubernetes Gateway API implementations across 17 test cases (routing, TLS, traffic management) with 100 rounds each.
