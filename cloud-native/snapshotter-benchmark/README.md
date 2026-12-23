@@ -51,14 +51,14 @@ than overlayfs from what it costs in exchange (containerd 2.4.1; images in the
 order CUDA, vLLM, NeMo). On containerd main before the 2.5 release, the erofs
 unpack results changed; the "Preliminary measurement of the next version"
 section covers this separately. Switching away from overlayfs shortened
-unpack by 10~12% at most (erofs on NeMo), while zstd layers shortened it by
-29~55% and parallel unpack by 10~59%; see "zstd layers and parallel unpack".
+unpack by 10\~12% at most (erofs on NeMo), while zstd layers shortened it by
+29\~55% and parallel unpack by 10\~59%; see "zstd layers and parallel unpack".
 
 | Candidate | Better than overlayfs | Cost |
 |---|---|---|
-| erofs | Image deletion 0.17s (overlayfs 10.6s), small-file reads 75~76% shorter, unpack -4%, -12% (CUDA, NeMo). With the pre-converted cache, pull takes 0.1~0.44s | vLLM unpack +35%, memory during unpack 0.28~0.54GiB, 2.16GB less kubelet available memory (availableBytes) with 8 pods, no page cache sharing between containers. import torch is +1%, -6%, so the small-file read difference does not show up there |
-| zfs | Disk 34~46% smaller (lz4 compression), image deletion 3.4s, page cache shared between containers | Unpack +2~11%, ARC (Adaptive Replacement Cache, the zfs memory cache) 6.0~12.9GiB during unpack (4.3~4.5GiB with a 4GiB ARC cap), small-file reads 32~46% longer, import torch +22~25% |
-| devmapper | Image deletion 0.81s. With a thin-pool (pool below) using 512KiB data blocks, large-file reads 30% shorter (but with 8 pods, 1.87GB less available memory than the 64KiB pool) | Unpack +19~42%, disk 6~19% larger, large-file reads 2.6~2.7x with a 64KiB data block pool (the example value in the containerd docs), small-file reads 53~57% longer, import torch +34% |
+| erofs | Image deletion 0.17s (overlayfs 10.6s), small-file reads 75\~76% shorter, unpack -4%, -12% (CUDA, NeMo). With the pre-converted cache, pull takes 0.1\~0.44s | vLLM unpack +35%, memory during unpack 0.28~0.54GiB, 2.16GB less kubelet available memory (availableBytes) with 8 pods, no page cache sharing between containers. import torch is +1%, -6%, so the small-file read difference does not show up there |
+| zfs | Disk 34~46% smaller (lz4 compression), image deletion 3.4s, page cache shared between containers | Unpack +2\~11%, ARC (Adaptive Replacement Cache, the zfs memory cache) 6.0\~12.9GiB during unpack (4.3\~4.5GiB with a 4GiB ARC cap), small-file reads 32\~46% longer, import torch +22\~25% |
+| devmapper | Image deletion 0.81s. With a thin-pool (pool below) using 512KiB data blocks, large-file reads 30% shorter (but with 8 pods, 1.87GB less available memory than the 64KiB pool) | Unpack +19\~42%, disk 6\~19% larger, large-file reads 2.6\~2.7x with a 64KiB data block pool (the example value in the containerd docs), small-file reads 53\~57% longer, import torch +34% |
 | blockfile | Image deletion 0.13s | Unpack +8~18%, 4.31GB less kubelet available memory with 8 pods, uses 2x the page cache, kubelet image disk accounting at 2.7x the device capacity |
 | btrfs, native | None | Cannot pull an image with 100 layers (NeMo) |
 
@@ -74,17 +74,17 @@ images are in the order CUDA, vLLM, NeMo.
 | Metric | Result |
 |---|---|
 | Unpack | erofs is -4%, +35%, -12%; devmapper +23%, +19%, +42%; blockfile +18%, +8%, +18%; zfs +2%, +6%, +11%. erofs is slow on vLLM in containerd 2.4.1 because mkfs.erofs 1.9.4 takes a long time to process 70,651 entries packed into a single directory. With the default on main before the 2.5 release (the built-in Go converter), this delay was gone ("Preliminary measurement of the next version" section) |
-| Shortening unpack | The percentages in this row are against the gzip default without parallel unpack, not against overlayfs. Recompressing layers with zstd shortened unpack by 29~55% on all 5 snapshotters, and parallel unpack (4) shortened it by 10~59% on overlayfs and erofs. Together they made overlayfs 67~74% shorter ("zstd layers and parallel unpack") |
-| Memory consumption during unpack | overlayfs, devmapper, and blockfile use 0.04~0.20GiB, and erofs 0.28~0.54GiB. zfs grew to 6.0~12.9GiB as the ARC grew, and was 4.3~4.5GiB with the ARC capped at 4GiB |
-| Disk | zfs (lz4 compression) is 34~46% smaller and devmapper 6~19% larger. erofs and blockfile are the same within 2% |
+| Shortening unpack | The percentages in this row are against the gzip default without parallel unpack, not against overlayfs. Recompressing layers with zstd shortened unpack by 29\~55% on all 5 snapshotters, and parallel unpack (4) shortened it by 10\~59% on overlayfs and erofs. Together they made overlayfs 67\~74% shorter ("zstd layers and parallel unpack") |
+| Memory consumption during unpack | overlayfs, devmapper, and blockfile use 0.04\~0.20GiB, and erofs 0.28\~0.54GiB. zfs grew to 6.0\~12.9GiB as the ARC grew, and was 4.3\~4.5GiB with the ARC capped at 4GiB |
+| Disk | zfs (lz4 compression) is 34\~46% smaller and devmapper 6\~19% larger. erofs and blockfile are the same within 2% |
 | Container start | All are similar at 1.18~1.30s; only blockfile on NeMo is 1.58s (+22%) |
-| Large-file reads (CUDA libraries) | Only devmapper is longer, at 2.6~2.7x. In the 64KiB data block pool (the example value in the containerd docs), reads are split into block-sized requests, giving about 70,500 requests for the 4.56GB of CUDA. The 512KiB data block pool issues about 9,540, and its reads are 30% shorter than overlayfs. In exchange, with 8 Kubernetes pods, kubelet available memory is 1.87GB lower than with the 64KiB pool. This condition also changes the read_ahead of the dm (device-mapper) device (how much the kernel reads ahead) from 128KiB to 1,024KiB. On the same 512KiB pool with only read_ahead fixed at 128KiB, reads were not distinct from the 64KiB pool (3.58s vs 3.86s), and available memory was also the same as the 64KiB pool (2026-10-28~29). Conversely, raising only read_ahead on the 64KiB pool to 1,024KiB and 8,192KiB cut reads from 3.80s to 2.09s and 2.31s, but they were still longer than overlayfs on the same night (1.49s). Available memory with 8 pods was 1.80GB and 4.90GB lower than the 64KiB pool, within 0.06GB of the 512KiB pool with the same read_ahead (1.81GB, 4.95GB). At read_ahead 128KiB, reads on the 5 pools from 64KiB~1,024KiB (64, 128, 256KiB on 2026-10-30; 512, 1,024KiB on 10-29) are within 10% of that night's 64KiB pool. At read_ahead 1,024KiB, the 128KiB pool took 1.44s, the 256KiB pool 1.16s, the 512KiB pool 1.06s, and the 1,024KiB pool 1.14s; raising it to 8,192KiB shortened only the 1,024KiB pool, to 0.82s (2026-10-30). Regardless of block size, available memory with 8 pods was lower than the 64KiB pool by 1.84~1.92GB at read_ahead 1,024KiB and by 4.93~4.94GB at 8,192KiB (2026-10-31). Values for the 5 block sizes and the 13 fixed read_ahead conditions are in the "Configuration variants" section, and memory with 8 pods is in the "Failures and measured risks" section |
-| Small-file reads (the whole torch package) | erofs is 75~76% shorter. blockfile split into 2 values depending on the round, and zfs is 32~46% and devmapper 53~57% longer |
-| import torch | erofs is +1%, -6%, so the torch read difference did not carry over to import time. devmapper is +34%, zfs +22~25%, blockfile +5~6% |
+| Large-file reads (CUDA libraries) | Only devmapper is longer, at 2.6\~2.7x. In the 64KiB data block pool (the example value in the containerd docs), reads are split into block-sized requests, giving about 70,500 requests for the 4.56GB of CUDA. The 512KiB data block pool issues about 9,540, and its reads are 30% shorter than overlayfs. In exchange, with 8 Kubernetes pods, kubelet available memory is 1.87GB lower than with the 64KiB pool. This condition also changes the read_ahead of the dm (device-mapper) device (how much the kernel reads ahead) from 128KiB to 1,024KiB. On the same 512KiB pool with only read_ahead fixed at 128KiB, reads were not distinct from the 64KiB pool (3.58s vs 3.86s), and available memory was also the same as the 64KiB pool (2026-10-28\~29). Conversely, raising only read_ahead on the 64KiB pool to 1,024KiB and 8,192KiB cut reads from 3.80s to 2.09s and 2.31s, but they were still longer than overlayfs on the same night (1.49s). Available memory with 8 pods was 1.80GB and 4.90GB lower than the 64KiB pool, within 0.06GB of the 512KiB pool with the same read_ahead (1.81GB, 4.95GB). At read_ahead 128KiB, reads on the 5 pools from 64KiB\~1,024KiB (64, 128, 256KiB on 2026-10-30; 512, 1,024KiB on 10-29) are within 10% of that night's 64KiB pool. At read_ahead 1,024KiB, the 128KiB pool took 1.44s, the 256KiB pool 1.16s, the 512KiB pool 1.06s, and the 1,024KiB pool 1.14s; raising it to 8,192KiB shortened only the 1,024KiB pool, to 0.82s (2026-10-30). Regardless of block size, available memory with 8 pods was lower than the 64KiB pool by 1.84\~1.92GB at read_ahead 1,024KiB and by 4.93\~4.94GB at 8,192KiB (2026-10-31). Values for the 5 block sizes and the 13 fixed read_ahead conditions are in the "Configuration variants" section, and memory with 8 pods is in the "Failures and measured risks" section |
+| Small-file reads (the whole torch package) | erofs is 75\~76% shorter. blockfile split into 2 values depending on the round, and zfs is 32\~46% and devmapper 53\~57% longer |
+| import torch | erofs is +1%, -6%, so the torch read difference did not carry over to import time. devmapper is +34%, zfs +22\~25%, blockfile +5\~6% |
 | Image deletion (NeMo) | overlayfs takes 10.6s, zfs 3.4s, devmapper 0.81s, erofs 0.17s, blockfile 0.13s |
 | containerd CPU (unpack) | Only erofs on vLLM is +44%; the rest are within ±6% |
 | Page cache sharing | When 2 containers from the same image read the same file, on overlayfs and zfs the second container shares the cache. erofs and devmapper instead use additional cache equal to the amount read for each container, and blockfile uses 2x that amount. The classification was the same on arm64 (M4) and amd64 (GCP) |
-| 8 Kubernetes pods | After 8 identical vLLM pods finish import torch, kubelet available memory is overlayfs 12.53GB, zfs 12.17GB, devmapper 11.02GB, erofs 10.37GB, blockfile 8.22GB. Kernel MemAvailable was the same except for the zfs family (12.99~13.03GB), and import takes 1.8~1.9x as long on devmapper and blockfile |
+| 8 Kubernetes pods | After 8 identical vLLM pods finish import torch, kubelet available memory is overlayfs 12.53GB, zfs 12.17GB, devmapper 11.02GB, erofs 10.37GB, blockfile 8.22GB. Kernel MemAvailable was the same except for the zfs family (12.99\~13.03GB), and import takes 1.8\~1.9x as long on devmapper and blockfile |
 
 ## Failures and measured risks
 
@@ -95,7 +95,7 @@ This lists only what I confirmed directly in measurement.
 | Cannot pull an image with 100 layers | btrfs, native | btrfs could not pull NeMo (100 layers) within the cell limit (90 minutes). A cell is the unit of measuring 1 condition with 1 image for 1 round. native filled the disk on ext4 and did not finish within the cell limit (5,400 seconds) on xfs. The cause is in the next row |
 | CRI cancels the pull | btrfs, native | When CRI still counted requests as in progress after the download finished (a request count leak, containerd #13909) and unpack went past 5 minutes, `image_pull_progress_timeout` (default 5 minutes) cancelled the pull (NeMo in the 2026-10-20 1st-pass screening). On btrfs the pull was cancelled in 1 of 2 attempts, and the diagnostic run, which had no leak, was in a condition where it would not have been cancelled. On every layer commit, the btrfs usage calculation (`fs.DiffUsage`) compares the layers stacked so far down to file contents, so after 102.5 minutes it had reached only 98 of the 100 layers. native on xfs reached 59 layers by the cell limit (5,400 seconds). This leak occurs in the default setup (pulling through the transfer service) and was fixed in containerd 2.4.3 (2026-12-03), released after the measurement (#14618; #14619 in 2.3.8 on the 2.3 line). I did not measure again on 2.4.3, and btrfs and native were excluded for their unpack time, not for the cancellation |
 | Lower kubelet available memory | erofs, devmapper, blockfile | After creating 8 pods, kubelet availableBytes was lower than overlayfs by 2.16GB on erofs, 1.51GB on devmapper, and 4.31GB on blockfile. Kernel MemAvailable showed no difference. The kubelet availableBytes difference is the same size as the difference in the sum of pod working sets (erofs +2.27GB, devmapper +1.59GB, blockfile +4.55GB) and matches the order of node Cached. In demonstrations with the eviction threshold set between the kubelet available memory of overlayfs and erofs (1 run on 2026-10-15 at 10,954Mi, 5 runs on 12-05 at 10,901Mi), only 2 pods on the erofs side were evicted every time. Pods with memory limits (768Mi~1536Mi), however, had no OOM on either overlayfs or erofs, and container memory.peak was higher on erofs (1.46GB vs 0.63GB at 1536Mi) |
-| Memory on pools with a larger dm device read_ahead (it grows along with the data block) | devmapper-bs256, bs512, bs1024, bs64-ra1024, bs64-ra8192, bs512-ra8192, bs128-ra1024, bs1024-ra1024, bs256-ra8192, bs1024-ra8192 | With 8 pods, kubelet available memory was 1.87GB lower on the 512KiB pool than on the 64KiB pool (9.17GB vs 11.04GB, 2026-10-27), and node Cached was 1.84GB higher. Device reads during the pod stage rose from 2.92GB to 4.74GB. In the 2026-10-29 measurement (3 runs), it was lower by 1.11GB at 256KiB, 1.85GB at 512KiB, and 2.69GB at 1,024KiB, and node Cached and the sum of pod working sets rose by the same amount. On the same 512KiB pool with only the dm device read_ahead fixed at 128KiB, kubelet available memory, Cached, and the working set sum were within 0.01GB of the 64KiB pool, and device reads during the pod stage were 3.20GB. Pod import did not get shorter in this condition either (5.26s vs 4.66s, ranges overlap). In the 2026-10-30 measurement (3 runs), raising only the read_ahead of the 64KiB pool to 1,024KiB and 8,192KiB lowered kubelet available memory by 1.80GB and 4.90GB compared with the 64KiB pool. On the same night, the 512KiB pool was lower by 1.81GB (read_ahead 1,024KiB) and 4.95GB (8,192KiB), and the 1,024KiB pool with 128KiB by 0.03GB. Pairs with the same read_ahead are within 0.06GB regardless of block size. On this night too, node Cached and the pod working set sum rose by the same amount, and device reads during the pod stage were 2.94~3.30GB at read_ahead 128KiB, 4.78~4.89GB at 1,024KiB, and 7.88~8.04GB at 8,192KiB. In the 2026-10-31 measurement (3 runs), compared with the 64KiB pool, the 128KiB pool with read_ahead 1,024KiB was lower by 1.84GB, the 1,024KiB pool with 1,024KiB by 1.92GB, and the 256KiB and 1,024KiB pools with 8,192KiB by 4.93GB and 4.94GB; the 512KiB pool (1,024KiB) on the same night was lower by 1.87GB. The 256KiB pool with 128KiB was lower by 0.07GB. Pairs with the same read_ahead are within 0.08GB regardless of block size. On this night too, node Cached and the pod working set sum rose by the same amount, and kernel MemAvailable was 13.21~13.30GB across the 8 conditions. Device reads during the pod stage were 2.96~3.02GB at read_ahead 128KiB, 4.78~5.13GB at 1,024KiB, and 7.97~8.10GB at 8,192KiB |
+| Memory on pools with a larger dm device read_ahead (it grows along with the data block) | devmapper-bs256, bs512, bs1024, bs64-ra1024, bs64-ra8192, bs512-ra8192, bs128-ra1024, bs1024-ra1024, bs256-ra8192, bs1024-ra8192 | With 8 pods, kubelet available memory was 1.87GB lower on the 512KiB pool than on the 64KiB pool (9.17GB vs 11.04GB, 2026-10-27), and node Cached was 1.84GB higher. Device reads during the pod stage rose from 2.92GB to 4.74GB. In the 2026-10-29 measurement (3 runs), it was lower by 1.11GB at 256KiB, 1.85GB at 512KiB, and 2.69GB at 1,024KiB, and node Cached and the sum of pod working sets rose by the same amount. On the same 512KiB pool with only the dm device read_ahead fixed at 128KiB, kubelet available memory, Cached, and the working set sum were within 0.01GB of the 64KiB pool, and device reads during the pod stage were 3.20GB. Pod import did not get shorter in this condition either (5.26s vs 4.66s, ranges overlap). In the 2026-10-30 measurement (3 runs), raising only the read_ahead of the 64KiB pool to 1,024KiB and 8,192KiB lowered kubelet available memory by 1.80GB and 4.90GB compared with the 64KiB pool. On the same night, the 512KiB pool was lower by 1.81GB (read_ahead 1,024KiB) and 4.95GB (8,192KiB), and the 1,024KiB pool with 128KiB by 0.03GB. Pairs with the same read_ahead are within 0.06GB regardless of block size. On this night too, node Cached and the pod working set sum rose by the same amount, and device reads during the pod stage were 2.94\~3.30GB at read_ahead 128KiB, 4.78\~4.89GB at 1,024KiB, and 7.88\~8.04GB at 8,192KiB. In the 2026-10-31 measurement (3 runs), compared with the 64KiB pool, the 128KiB pool with read_ahead 1,024KiB was lower by 1.84GB, the 1,024KiB pool with 1,024KiB by 1.92GB, and the 256KiB and 1,024KiB pools with 8,192KiB by 4.93GB and 4.94GB; the 512KiB pool (1,024KiB) on the same night was lower by 1.87GB. The 256KiB pool with 128KiB was lower by 0.07GB. Pairs with the same read_ahead are within 0.08GB regardless of block size. On this night too, node Cached and the pod working set sum rose by the same amount, and kernel MemAvailable was 13.21\~13.30GB across the 8 conditions. Device reads during the pod stage were 2.96\~3.02GB at read_ahead 128KiB, 4.78\~5.13GB at 1,024KiB, and 7.97\~8.10GB at 8,192KiB |
 | Large MemAvailable drop during unpack | zfs | During unpack, MemAvailable dropped by the size of the ARC (NeMo 12.9GiB, on a 16GB node). With the ARC capped at 4GiB it is 4.3~4.5GiB. I did not measure whether the ARC is reclaimed under memory pressure |
 | kubelet image disk accounting larger than the device | blockfile | kubelet imageFs usedBytes was 320GiB, 2.7x the device capacity (128.8GB). It was 256GiB before pulling vLLM and did not change before or after the 8 pods. All of these values are integer multiples of the scratch file size (64GiB). In the kubelet 1.37 source, image GC (Garbage Collection) and the eviction signal `imagefs.available` use only capacityBytes and availableBytes and do not read usedBytes. I did not confirm that GC and eviction in fact do not run. Monitoring that reads usedBytes, however, shows this value as is |
 | kubelet image disk capacity is not the snapshotter disk | devmapper | imageFs capacityBytes matched the capacity of the working disk holding the containerd root (157.4GB), not the snapshotter disk |
@@ -156,10 +156,10 @@ if I measure again with 2.5.0, I will update this section.
   builds.
 - overlayfs was not measured on the same night, so the table has no ratios
   against overlayfs.
-- In the December 4~5 measurement ("zstd layers and parallel unpack"), I also ran the Go converter on the zstd images for 5 runs. Against
-  mkfs.erofs on 2.4.1 measured the same night, vLLM unpack was 16% shorter with gzip and 33% shorter with zstd, while CUDA was 9~10% and
-  NeMo 16~22% longer, the same direction as the December 2 measurement. Memory consumed during unpack was 0.01~0.20GiB for CUDA and vLLM,
-  less than with mkfs.erofs (0.48~0.64GiB), while for NeMo it was 0.22~0.26GiB against 0.24~0.29GiB with overlapping round ranges.
+- In the December 4\~5 measurement ("zstd layers and parallel unpack"), I also ran the Go converter on the zstd images for 5 runs. Against
+  mkfs.erofs on 2.4.1 measured the same night, vLLM unpack was 16% shorter with gzip and 33% shorter with zstd, while CUDA was 9\~10% and
+  NeMo 16\~22% longer, the same direction as the December 2 measurement. Memory consumed during unpack was 0.01\~0.20GiB for CUDA and vLLM,
+  less than with mkfs.erofs (0.48\~0.64GiB), while for NeMo it was 0.22\~0.26GiB against 0.24\~0.29GiB with overlapping round ranges.
 
 ## zstd layers and parallel unpack (2026-12-04~05, 5 runs)
 
@@ -178,7 +178,7 @@ shorten unpack: containerd's parallel unpack and images whose layers are merged 
   (gzip and zstd, see "Preliminary measurement of the next version"). I ran 5 rounds from 2026-12-04 19:11 to 12-05 12:49, rotating the
   order each round, and all 360 cells succeeded without retries.
 - This replaces the preliminary 3-run measurement of overlayfs and erofs from the morning of December 4, and the direction is the same
-  (zstd shortened unpack by 46~51% on overlayfs and 30~48% on erofs then).
+  (zstd shortened unpack by 46\~51% on overlayfs and 30\~48% on erofs then).
 
 The table below shows unpack time when switching from the gzip image to the zstd image (median of 5 runs).
 
@@ -188,8 +188,8 @@ The table below shows unpack time when switching from the gzip image to the zstd
 | vLLM | 76.9s to 34.5s | 106.3s to 73.1s | 93.0s to 52.6s | 83.8s to 43.2s | 81.8s to 39.4s |
 | NeMo | 122.5s to 67.2s | 110.3s to 60.0s | 174.4s to 123.9s | 147.1s to 90.9s | 137.9s to 80.9s |
 
-- Switching to zstd shortened unpack by 29~55% on all 5 snapshotters (overlayfs 45~55%, erofs 31~50%, devmapper 29~43%, blockfile 38~48%,
-  zfs 41~52%). Download was 19~24% shorter for vLLM and 8~10% for NeMo, while for CUDA only devmapper (13%) had non-overlapping round ranges and the other 4 (6~9%) overlapped (the compressed size was 7~21% smaller).
+- Switching to zstd shortened unpack by 29\~55% on all 5 snapshotters (overlayfs 45\~55%, erofs 31\~50%, devmapper 29\~43%, blockfile 38\~48%,
+  zfs 41\~52%). Download was 19\~24% shorter for vLLM and 8\~10% for NeMo, while for CUDA only devmapper (13%) had non-overlapping round ranges and the other 4 (6\~9%) overlapped (the compressed size was 7\~21% smaller).
 - The order of the snapshotters stayed almost the same with zstd. The unpack difference of erofs against overlayfs, with gzip measured the same night, is -3% for CUDA, +38% for
   vLLM, and -10% for NeMo with gzip, and +4%, +112%, and -11% with zstd. erofs was still about 10% faster on NeMo, and cutting the
   decompression cost did not widen that gap. For vLLM, zstd saved 42.4s on overlayfs but 33.2s on erofs, so the gap grew from 29.4s to
@@ -213,7 +213,7 @@ The table below shows unpack time and containerd CPU with parallel unpack (`max_
 | NeMo | erofs unpack (s) | 110.3 | 45.0 | 60.0 | 33.1 |
 | NeMo | erofs containerd CPU (s) | 126.3 | 154.8 | 85.2 | 114.0 |
 
-- Parallel unpack shortened unpack by 31~59% on overlayfs and 18~59% on erofs with gzip, and by 26~45% and 10~45% with zstd. It helped
+- Parallel unpack shortened unpack by 31\~59% on overlayfs and 18\~59% on erofs with gzip, and by 26\~45% and 10\~45% with zstd. It helped
   most on NeMo, which has 100 layers. Download time did not change.
 - Parallel unpack is a transfer plugin setting (`max_concurrent_unpacks` under `[plugins."io.containerd.transfer.v1.local"]`, default 1)
   that runs decompression and extraction for up to N layers at once. It works only when the snapshotter supports rebase, so in 2.4.1 it
@@ -221,7 +221,7 @@ The table below shows unpack time and containerd CPU with parallel unpack (`max_
   only when CRI pulls through the transfer service (`use_local_image_pull = false`, the default).
 - With zstd and parallel unpack together, overlayfs unpack was 67~74% shorter than the gzip default (CUDA 21.9s to 5.8s, vLLM 76.9s to
   25.4s, NeMo 122.5s to 37.2s).
-- In exchange, containerd CPU grew by 2~14% on overlayfs and 7~34% on erofs. Memory consumed during unpack changed by at most 0.11GiB
+- In exchange, containerd CPU grew by 2\~14% on overlayfs and 7\~34% on erofs. Memory consumed during unpack changed by at most 0.11GiB
   (the largest was overlayfs zstd NeMo, 0.17GiB to 0.27GiB).
 - Single-layer zstd images unpacked 12~19% faster than the multi-layer zstd images (only erofs vLLM was 2% slower). vLLM and NeMo also
   used less disk (on overlayfs, vLLM 24.88GB to 23.78GB, NeMo 46.66GB to 42.05GB), which appears to be because files deleted or
@@ -406,8 +406,8 @@ as the zfs ARC, also counts as consumption.
 | Library | CUDA | 1.46 (1.40~1.58) | 1.47 (1.40~1.50) | 3.84 (3.71~3.88) | 1.54 (1.44~1.74) | 1.41 (1.37~1.43) |
 | Library | vLLM | 0.80 (0.80~1.56) | 0.79 (0.77~0.89) | 2.19 (2.10~2.25) | 0.82 (0.82~0.83) | 0.72 (0.70~0.79) |
 | Library | NeMo | 0.81 (0.79~0.82) | 0.77 (0.77~0.79) | 2.18 (2.15~2.34) | 0.89 (0.84~1.00) | 0.81 (0.78~0.84) |
-| torch | vLLM | 1.96 (1.90~2.00) | 0.50 (0.48~0.52) | 3.00 (2.86~3.39) | 1.19~1.30 (2 rounds), 1.61~1.67 (3 rounds) | 2.59 (2.58~2.65) |
-| torch | NeMo | 2.30 (2.28~2.47) | 0.55 (0.55~0.56) | 3.61 (3.45~3.87) | 1.42~1.56 (3 rounds), 1.90~1.94 (2 rounds) | 3.35 (3.30~3.49) |
+| torch | vLLM | 1.96 (1.90~2.00) | 0.50 (0.48~0.52) | 3.00 (2.86~3.39) | 1.19\~1.30 (2 rounds), 1.61\~1.67 (3 rounds) | 2.59 (2.58~2.65) |
+| torch | NeMo | 2.30 (2.28~2.47) | 0.55 (0.55~0.56) | 3.61 (3.45~3.87) | 1.42\~1.56 (3 rounds), 1.90\~1.94 (2 rounds) | 3.35 (3.30~3.49) |
 | import torch | vLLM | 2.35 (2.33~2.36) | 2.38 (2.38~2.42) | 3.14 (3.04~3.35) | 2.48 (2.45~2.57) | 2.94 (2.92~2.94) |
 | import torch | NeMo | 1.97 (1.96~2.00) | 1.85 (1.84~1.95) | 2.65 (2.54~2.76) | 2.08 (2.03~2.17) | 2.41 (2.39~2.43) |
 
@@ -426,9 +426,9 @@ request count.
 
 - devmapper's roughly 70,500 CUDA library requests are close to 4.56GB divided
   by 64KiB (about 69,500).
-- In the 2026-10-29~30 measurement (5 rounds), raising only the read_ahead of
+- In the 2026-10-29\~30 measurement (5 rounds), raising only the read_ahead of
   the 64KiB pool to 1,024KiB and 8,192KiB left the request count (about
-  70,100~70,600) and size per request (63KiB) unchanged, but library reads
+  70,100\~70,600) and size per request (63KiB) unchanged, but library reads
   dropped from 3.80s to 2.09s and 2.31s. The 512KiB pool (read_ahead 1,024KiB)
   on the same night had about 1/7 the requests (9,534) and took 1.05s.
   Conversely, in the 2026-10-28 measurement, fixing only the read_ahead of the
@@ -582,7 +582,7 @@ the column names, KiB is the data block and read_ahead is the dm device value.
   2.25s, ranges overlap) and pod import in the Kubernetes table below were also
   longer at 8,192KiB than at 1,024KiB.
 - The 512KiB pool takes 3.68, 1.05, and 0.83s at read_ahead 128, 1,024, and
-  8,192KiB. 8,192KiB was 19~21% shorter than 1,024KiB and 37~45% shorter than
+  8,192KiB. 8,192KiB was 19\~21% shorter than 1,024KiB and 37\~45% shorter than
   overlayfs (distinct). torch reads, however, were longer than overlayfs even at
   8,192KiB (vLLM +7%, distinct; NeMo +10%, ranges overlap).
 - At read_ahead 128KiB, library reads on the 64KiB, 512KiB, and 1,024KiB pools
@@ -591,14 +591,14 @@ the column names, KiB is the data block and read_ahead is the dm device value.
   -1~-2%. The 512KiB and 1,024KiB pools had the same request count (18,245,
   18,084) and size per request (244KiB, 246KiB).
 - For pairs with the same read_ahead, library reads on the 64KiB pool take
-  1.9~2.1x (1,024KiB) and 2.6~2.9x (8,192KiB) those of the 512KiB pool (3
+  1.9\~2.1x (1,024KiB) and 2.6\~2.9x (8,192KiB) those of the 512KiB pool (3
   images).
-- Device reads during import split by read_ahead: 0.50~0.54GB at 128KiB,
-  0.74~0.76GB at 1,024KiB, and 1.07~1.09GB at 8,192KiB. Within the same
+- Device reads during import split by read_ahead: 0.50\~0.54GB at 128KiB,
+  0.74\~0.76GB at 1,024KiB, and 1.07\~1.09GB at 8,192KiB. Within the same
   read_ahead, the difference by block size is within 0.04GB.
 - Unpack was within 4% across the 7 devmapper conditions, and NeMo disk usage
-  followed block size only (3 conditions on the 64KiB pool 49.24~49.26GB, 3
-  conditions on the 512KiB pool 50.29~50.52GB, the 1,024KiB pool 51.52GB).
+  followed block size only (3 conditions on the 64KiB pool 49.24\~49.26GB, 3
+  conditions on the 512KiB pool 50.29\~50.52GB, the 1,024KiB pool 51.52GB).
 
 The table below shows 8 Kubernetes pods measured on the same night (3 runs,
 2026-10-30). The 512KiB pool with read_ahead 128KiB is not in this measurement;
@@ -629,8 +629,8 @@ it is in the subsection above.
   1,024KiB pool with 128KiB read 0.36GB more than the 64KiB pool, yet kubelet
   available memory differed by 0.03GB (the same pattern as the 512KiB pool with
   128KiB in the subsection above).
-- Before the pods were created, kubelet availableBytes was 15.94~16.18GB. The
-  64KiB pool import on this night (5.05s) was 7~9% longer than on 2026-10-27
+- Before the pods were created, kubelet availableBytes was 15.94\~16.18GB. The
+  64KiB pool import on this night (5.05s) was 7\~9% longer than on 2026-10-27
   (4.71s) and 10-29 (4.66s), and kubelet available memory for the 3 conditions
   shared with 10-29 (overlayfs, 64KiB, 512KiB) was within 0.03GB.
 
@@ -666,29 +666,29 @@ column names, KiB is the data block and read_ahead is the dm device value.
   (vLLM -5%, ranges overlap). Size per request followed block size at 63, 124,
   242KiB, and the request count is inversely proportional to block size.
 - Raising read_ahead from 128KiB to 1,024KiB brought the 128KiB pool to
-  0.40~0.42x and the 256KiB pool to 0.30~0.33x (distinct on all 3 images). At
+  0.40\~0.42x and the 256KiB pool to 0.30\~0.33x (distinct on all 3 images). At
   read_ahead 1,024KiB, the 256KiB, 512KiB, and 1,024KiB pools were within 10% at
-  1.06~1.16s, and the 128KiB pool was 24~36% longer at 1.44s (CUDA). The
+  1.06\~1.16s, and the 128KiB pool was 24\~36% longer at 1.44s (CUDA). The
   1,024KiB pool was 8% longer than the 512KiB pool on CUDA (distinct; vLLM +4%
   and NeMo +9% have overlapping ranges).
-- Raising read_ahead from 1,024KiB to 8,192KiB gave +3~6% on the 128KiB pool
-  (distinct on vLLM only), 0~+5% on the 256KiB pool (ranges overlap), and
-  -28~-32% on the 1,024KiB pool (distinct). The 1,024KiB pool with 8,192KiB was
+- Raising read_ahead from 1,024KiB to 8,192KiB gave +3\~6% on the 128KiB pool
+  (distinct on vLLM only), 0\~+5% on the 256KiB pool (ranges overlap), and
+  -28\~-32% on the 1,024KiB pool (distinct). The 1,024KiB pool with 8,192KiB was
   the shortest of the 11 conditions at CUDA 0.82s; overlayfs on the same night
   was 1.49s. torch reads, on the other hand, were the same as overlayfs on vLLM
   and 13% longer on NeMo (distinct).
 - Within the same pool, changing read_ahead from 128KiB to 8,192KiB reduced the
   request count by only 1.2~2.2%, and the 1,024KiB pool was at 856KiB per
   request even at read_ahead 1,024KiB.
-- Device reads during import split by read_ahead: 0.50~0.51GB at 128KiB,
-  0.75~0.78GB at 1,024KiB, and 1.07~1.11GB at 8,192KiB. Within the same
+- Device reads during import split by read_ahead: 0.50\~0.51GB at 128KiB,
+  0.75\~0.78GB at 1,024KiB, and 1.07\~1.11GB at 8,192KiB. Within the same
   read_ahead, the difference by block size is within 0.03GB on vLLM and 0.06GB
   on NeMo.
 - Unpack across the 10 devmapper conditions is within 3.4% on vLLM and NeMo; on
-  CUDA it is 26.8~28.7s, a 7.0% spread (the 64KiB pool at 28.7s is the longest).
+  CUDA it is 26.8\~28.7s, a 7.0% spread (the 64KiB pool at 28.7s is the longest).
   NeMo disk usage followed block size only (3 conditions on the 128KiB pool
-  49.38~49.43GB, 3 conditions on the 256KiB pool 49.71~49.82GB, the 512KiB pool
-  50.39GB, 2 conditions on the 1,024KiB pool 51.69~51.72GB).
+  49.38\~49.43GB, 3 conditions on the 256KiB pool 49.71\~49.82GB, the 512KiB pool
+  50.39GB, 2 conditions on the 1,024KiB pool 51.69\~51.72GB).
 
 The table below shows 8 Kubernetes pods measured on the same night (3 runs,
 2026-10-31). The 128KiB pool with 128KiB and 8,192KiB, and the 256KiB pool with
@@ -718,8 +718,8 @@ The table below shows 8 Kubernetes pods measured on the same night (3 runs,
 - Device reads during the pod stage were higher with a larger read_ahead, and
   within the same read_ahead, higher on pools with larger blocks (4.78, 4.88,
   5.13GB at 1,024KiB). The request count varied with block size (64KiB pool
-  87,108, 128KiB pool 77,099, 256KiB pool 67,564~70,005, 512KiB pool 52,729,
-  1,024KiB pool 48,376~49,138).
+  87,108, 128KiB pool 77,099, 256KiB pool 67,564\~70,005, 512KiB pool 52,729,
+  1,024KiB pool 48,376\~49,138).
 - Before the pods were created, kubelet availableBytes was 15.96~16.18GB. The
   overlayfs import on this night (3.49s) was 21% longer than on 2026-10-30
   (2.88s), while the 64KiB pool (5.06s vs 5.05s) and the 512KiB pool (4.16s vs
@@ -809,8 +809,8 @@ Values are the median of 5 runs.
   8.2MB, with disk growth of 1.1MB and 0.0MB. zfs device writes in (c) were
   1.69GB, 1.57x the 1GiB.
 - For the (c) 1GiB sequential write, the 5 conditions other than zfs show device
-  writes of 1.074~1.075GB and disk growth of 1.074GB, in 0.30~1.01s. On
-  devmapper, the growth in used pool blocks was 1.000~1.001x of 1GiB / block
+  writes of 1.074\~1.075GB and disk growth of 1.074GB, in 0.30\~1.01s. On
+  devmapper, the growth in used pool blocks was 1.000\~1.001x of 1GiB / block
   size.
 - Device writes for the (d) overwrites inside a container, compared with (b) in
   the same condition, were within 1% on overlayfs, the devmapper family, and
@@ -842,8 +842,8 @@ measured 3 times in the 2026-10-22 2nd-pass filter.
 | overlayfs-btrfs | 1.010 | 0.001 |
 | devmapper-xfs | 1.004 | 1.005 |
 
-- All 3 runs fell into the same class (shared below 0.1, 1x at 0.8~1.3, 2x at
-  1.7~2.6). The change during 10 seconds without reads was 0.4% of the amount
+- All 3 runs fell into the same class (shared below 0.1, 1x at 0.8\~1.3, 2x at
+  1.7\~2.6). The change during 10 seconds without reads was 0.4% of the amount
   read or less, and reclaim and swap were 0.
 - The zfs first-container value is the node Cached increase plus the ARC data
   increase. It is below 1 because the ARC keeps blocks compressed.
@@ -853,17 +853,17 @@ measured 3 times in the 2026-10-22 2nd-pass filter.
 - On blockfile, direct I/O on the loop device was off.
 - On GCP amd64 on 2026-10-24 (kernel 7.0.0-1014-gcp, pd-ssd, 3 runs), the 4
   conditions also fell into the same classes. For the second container:
-  overlayfs 0.000, erofs 1.004, devmapper 1.003~1.005, blockfile 2.017~2.018.
+  overlayfs 0.000, erofs 1.004, devmapper 1.003\~1.005, blockfile 2.017\~2.018.
 
 ### Kubernetes path
 
 The table below shows values read from the kubelet summary API
 (`/stats/summary`) and the worker's `/proc/meminfo` after creating 8 pods from
 the same vLLM image at once and letting all of them finish `import torch`. The
-pods have no memory limits; values are the median of 3 runs (minimum~maximum),
+pods have no memory limits; values are the median of 3 runs (minimum\~maximum),
 measured on 2026-10-24. I repeated the same measurement 5 times on 2026-12-05;
 kubelet availableBytes and the sum of pod working sets were within 0.1GB of
-this table (import medians were 0.10~0.74s shorter).
+this table (import medians were 0.10\~0.74s shorter).
 
 | Metric | overlayfs | erofs | devmapper | blockfile | zfs | zfs-arc4g |
 |---|---|---|---|---|---|---|
@@ -934,10 +934,10 @@ and runs are 5 unless noted otherwise.
 | Setting | Baseline | Effect | Cost |
 |---|---|---|---|
 | Pre-converted cache (`layer_content_caches`) | Conversion on the node | pull 0.1~0.44s (3s over a real network on GCP). The node does no download or conversion | Building the cache takes 5~9x the unpack time (CUDA 193s, vLLM 598s, NeMo 975s, 2 runs), cache disk 75GB. Image disk accounting in the "Failures and measured risks" section |
-| Compressed cache (lz4hc, zstd) | Uncompressed cache | Cache disk from 75GB to 39GB (lz4hc) | Large-file reads +16~38%, small-file reads up to +51%, build +4~11% (1 run). NeMo container creation fails |
-| Compressed blobs (compressed on the node) | No compression | Disk -34~46% | pull +12~23%, containerd CPU 2.2~2.8x, large-file reads lz4hc +17~46%, zstd +59~86%. NeMo container creation fails |
+| Compressed cache (lz4hc, zstd) | Uncompressed cache | Cache disk from 75GB to 39GB (lz4hc) | Large-file reads +16\~38%, small-file reads up to +51%, build +4\~11% (1 run). NeMo container creation fails |
+| Compressed blobs (compressed on the node) | No compression | Disk -34~46% | pull +12\~23%, containerd CPU 2.2\~2.8x, large-file reads lz4hc +17\~46%, zstd +59\~86%. NeMo container creation fails |
 | `set_immutable` | Off | Prevents blobs from being deleted or modified | Unpack +2~10% (10 runs). Cannot be used with the pre-converted cache |
-| fs-verity | No integrity | Verifies blobs when they are read | pull +3~4% (CUDA, vLLM; NeMo excluded because its baseline range was wide), small-file reads +15%, large-file reads +11~23%. Cannot be used with the pre-converted cache |
+| fs-verity | No integrity | Verifies blobs when they are read | pull +3\~4% (CUDA, vLLM; NeMo excluded because its baseline range was wide), small-file reads +15%, large-file reads +11\~23%. Cannot be used with the pre-converted cache |
 | dm-verity | No integrity | Verifies per block. The path that combines it with the pre-converted cache (`--dmverity` when building the cache) was not measured | pull +3~4% (same range as fs-verity), container start that grows in proportion to the layer count (NeMo +3.4s), small-file reads 2.5x |
 | tar index (`enable_tar_index`) | Native conversion | Nothing improved on the measured metrics | Longer unpack than native on all 3 large images (+15~64% vs overlayfs) |
 
@@ -989,11 +989,11 @@ Most saturated at 4 (8 vCPU node), and erofs on vLLM dropped the least, at -17%.
   devmapper, devmapper-bs512) on 2026-10-28 also gave values within 10% of the results tables (except
   bs512 NeMo library read, -17%), and kubelet available memory for the 3
   Kubernetes conditions was within 0.01GB. Re-measuring the same 3 conditions
-  and devmapper-bs512-ra128 on 2026-10-29~30 also gave values within 10% of
+  and devmapper-bs512-ra128 on 2026-10-29\~30 also gave values within 10% of
   10-28 (except bs512 vLLM deletion, -13%). In that run, kubelet available
   memory for the 3 Kubernetes conditions was within 0.03GB, and pod import on
-  the 64KiB pool was 7~9% longer. Re-measuring the same 3 conditions on
-  2026-10-30~31 also gave values within 10% of 10-29 (except bs512 vLLM library
+  the 64KiB pool was 7\~9% longer. Re-measuring the same 3 conditions on
+  2026-10-30\~31 also gave values within 10% of 10-29 (except bs512 vLLM library
   read +12%, vLLM deletion +10%, vLLM download -14%). In that run, kubelet
   available memory for the 3 Kubernetes conditions was within 0.04GB, and
   overlayfs pod import was 21% longer. (a) and (b) for the 3 write cost
@@ -1007,7 +1007,7 @@ Most saturated at 4 (8 vCPU node), and erofs on vLLM dropped the least, at -17%.
 - The node is 1 VirtualBox VM running on the M4, and the snapshotter disk is a
   VDI on the host SSD. Device latency and costs that depend on request size may
   therefore differ from a real server. On GCP pd-ssd, devmapper's first read was
-  similar to the other conditions (3.82~3.83s vs 3.81~4.18s; not compared
+  similar to the other conditions (3.82\~3.83s vs 3.81\~4.18s; not compared
   directly with the M4 because the amount read and the disk differ).
 - The registry is a VM on the same host, so download times differ from pulling
   over a real network.
@@ -1045,18 +1045,18 @@ Most saturated at 4 (8 vCPU node), and erofs on vLLM dropped the least, at -17%.
   1,024KiB.
 - In a block layer trace (2026-10-31, CUDA, 3 runs, time values not used), the
   512KiB pool with read_ahead 128KiB and the 256KiB pool (read_ahead 512KiB) had
-  the same sdd request count (17,736~17,893 vs 17,790~17,889) and request size
+  the same sdd request count (17,736\~17,893 vs 17,790\~17,889) and request size
   (97% in the 256KiB bucket), while the number of requests in flight at once was
-  1.5~1.6 vs 4.9~5.1. The bios arriving at the snap device were 256KiB vs
+  1.5\~1.6 vs 4.9\~5.1. The bios arriving at the snap device were 256KiB vs
   1,024KiB. Reading the same file with `dd bs=1M` changes the request count on
-  the 512KiB pool from 17,700 to 9,020~9,069 (490~493KiB per request), so size
+  the 512KiB pool from 17,700 to 9,020\~9,069 (490\~493KiB per request), so size
   per request follows the smaller of the read call size (cat 9.4, snap device
   bio 256KiB) and the data block.
-- Total 257~1,024-byte kmalloc allocations during NeMo unpack (2026-10-31, 2
-  runs, frees not subtracted) were 1,682~1,685MiB on overlayfs-xfs and 103MiB on
+- Total 257\~1,024-byte kmalloc allocations during NeMo unpack (2026-10-31, 2
+  runs, frees not subtracted) were 1,682\~1,685MiB on overlayfs-xfs and 103MiB on
   overlayfs, and 99.9% of the overlayfs-xfs amount was allocated in
   `xlog_cil_alloc_shadow_bufs [xfs]`. Net growth of the kmalloc 1KiB and 512B
-  caches over the same stage was 332~338MiB vs 38MiB.
+  caches over the same stage was 332\~338MiB vs 38MiB.
 - Results are for containerd 2.4.1, erofs-utils 1.9.4, kernel 7.0, and kubelet
   1.37.0.
 
