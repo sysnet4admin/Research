@@ -71,7 +71,7 @@ caffeinate -i nohup ./run_suite.sh r1 > /tmp/agentsmd-suite-r1.log 2>&1 &
 
 - 모델은 A, B, C 모두 같은 Claude 하나로 고정한다(브랜드나 모델 비교가 아니다). 잠정
   `claude-sonnet-4-6`(반복 비용 때문). 최종값은 정한 뒤 이 문서에 박아 둔다.
-- 타임아웃 3600초는 Cycle 2 이후 통일값을 따른다([[project-timeout-policy]]).
+- 타임아웃 3600초는 Cycle 2 이후 통일값을 따른다(aiops-agent-benchmark `scripts/run_all.sh`).
 - 매 회차 tmp를 지우고 다시 만들어 콜드 스타트를 맞춘다. 조건 사이 캐시 상태가 달라지지 않게.
 
 ## 4. 측정 지표 (collect.py 재사용)
