@@ -64,4 +64,4 @@ The first iteration of this PoC (17 tests, Gateway API v1.2, 100 rounds) is arch
 
 - [Kubernetes Gateway API](https://gateway-api.sigs.k8s.io/)
 - [ingress2gateway](https://github.com/kubernetes-sigs/ingress2gateway)
-- [NGINX Gateway Fabric](https://github.com/nginxinc/nginx-gateway-fabric) / [Envoy Gateway](https://gateway.envoyproxy.io/) / [Istio](https://istio.io/latest/docs/tasks/traffic-management/ingress/gateway-api/) / [Cilium](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/) / [Kong](https://docs.konghq.com/gateway-operator/latest/) / [Traefik](https://doc.traefik.io/traefik/routing/providers/kubernetes-gateway/) / [kgateway](https://kgateway.io/)
+- [NGINX Gateway Fabric](https://github.com/nginxinc/nginx-gateway-fabric) / [Envoy Gateway](https://gateway.envoyproxy.io/) / [Istio](https://istio.io/latest/docs/tasks/traffic-management/ingress/gateway-api/) / [Cilium](https://docs.cilium.io/en/stable/network/servicemesh/gateway-api/gateway-api/) / [Kong](https://docs.konghq.com/gateway-operator/latest/) / [Traefik](https://doc.traefik.io/traefik/routing/providers/kubernetes-gateway/) / [kgateway](https://kgateway.io/)
