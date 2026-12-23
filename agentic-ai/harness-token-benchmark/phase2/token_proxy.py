@@ -1,14 +1,18 @@
 #!/usr/bin/env python3
-"""token_proxy.py: 하네스와 모델 서버 사이에서 호출마다 토큰 사용량을 기록하는 프록시(harness-token-benchmark 2단계, 2026-11-19).
+"""token_proxy.py: a proxy that records token usage per call, between a harness and a model server
+(harness-token-benchmark phase 2, 2026-11-19).
 
-요청과 응답은 바꾸지 않고 그대로 넘긴다. 응답을 클라이언트에 흘려보내면서 사본을 모아 끝난 뒤 usage 를 읽는다.
+It forwards requests and responses unchanged. While streaming the response to the client it keeps a copy, and reads the usage
+from that copy after the response ends.
 
   python token_proxy.py --listen 11435 --upstream http://127.0.0.1:11434 --log calls.jsonl --tag-file CURRENT_RUN
 
-기록(호출마다 한 줄): 시각, 태그(런 이름), 경로, 상태, 모델, 메시지 수, 시스템 프롬프트 글자 수, 도구 수와 도구 정의 글자 수,
-정규화한 토큰(input_total = 캐시 포함 전체 프롬프트, cache_read, cache_write, output)과 원래 usage.
-태그는 러너가 런마다 --tag-file 에 쓴 문자열이다. 파일이 없으면 빈 문자열이다.
---bodies-dir 를 주면 태그마다 첫 요청의 본문 전체를 남긴다(시스템 프롬프트와 도구 정의 확인용. 프롬프트 전문이 저장되므로 공유할 때 주의한다).
+One line per call in the log: time, tag (run name), path, status, model, number of messages, system prompt characters, number of
+tools and characters of the tool definitions, normalized tokens (input_total = full prompt including cache, cache_read,
+cache_write, output) and the original usage.
+The tag is the string the runner writes to --tag-file for each run. It is empty when the file does not exist.
+With --bodies-dir, the full body of the first request of each tag is kept, to inspect the system prompt and the tool definitions.
+The whole prompt is stored, so be careful when sharing these files.
 """
 import argparse, asyncio, gzip, json, os, time
 from pathlib import Path
@@ -16,7 +20,7 @@ from pathlib import Path
 from aiohttp import ClientSession, ClientTimeout, web
 
 HOP = {"host", "content-length", "transfer-encoding", "connection", "keep-alive", "proxy-connection", "upgrade", "te", "trailer"}
-# 응답 사본에서 usage 를 읽으려면 압축되지 않은 응답이 필요하다. 요청 본문은 그대로이고 이 헤더만 넘기지 않는다.
+# Reading usage from the response copy needs an uncompressed response. The request body is untouched; only this header is dropped.
 REQ_DROP = HOP | {"accept-encoding"}
 
 
@@ -56,7 +60,7 @@ def req_meta(body):
 
 
 def norm_usage(u, kind):
-    """여러 형식의 usage 를 input_total(캐시 포함 전체 프롬프트), cache_read, cache_write, output 으로 맞춘다."""
+    """Map the different usage formats to input_total (full prompt including cache), cache_read, cache_write and output."""
     if not u:
         return {}
     if kind == "anthropic":
@@ -76,7 +80,7 @@ def norm_usage(u, kind):
 
 
 def parse_usage(ctype, data):
-    """응답 본문(스트림이면 전체 사본)에서 usage 를 찾는다. (kind, raw_usage) 를 돌려준다."""
+    """Find the usage in the response body (the full copy for a stream). Returns (kind, raw_usage)."""
     text = data.decode("utf-8", "replace")
     found = (None, None)
     anth = {}
@@ -91,8 +95,8 @@ def parse_usage(ctype, data):
                 found = ("ollama", {k: j.get(k) for k in ("prompt_eval_count", "eval_count")})
         if found[0]:
             return found
-    # ollama 0.33.2 의 Responses API 는 SSE 본문에 Content-Type application/x-ndjson 을 붙이는 경우가 있다(헤더로만 판단하면 이런
-    # 호출을 놓친다). 헤더가 아니라 본문에 data: 줄이 있는지로 SSE 를 판단한다.
+    # The Responses API of ollama 0.33.2 sometimes sends an SSE body with Content-Type application/x-ndjson, so checking only the
+    # header misses those calls. Treat the body as SSE when it has data: lines, whatever the header says.
     if "event-stream" in ctype or any(ln.startswith("data:") for ln in lines):
         for ln in lines:
             if not ln.startswith("data:"):
@@ -146,12 +150,12 @@ def make_app(args):
         t0 = time.time()
         tag = tag_of(args.tag_file) if args.tag_file else ""
         meta = req_meta(body)
-        # 모델 정보 조회(/api/show 등)는 건너뛰고 대화가 있는 첫 요청을 남긴다(goose 1.60 은 /api/show 를 먼저 부른다)
+        # Skip model lookups (/api/show and the like) and keep the first request that has messages (goose 1.60 calls /api/show first)
         if bodies and tag and tag not in seen_tags and body and meta.get("n_messages"):
             seen_tags.add(tag)
             (bodies / f"{tag.replace('/', '_')}.first.json.gz").write_bytes(gzip.compress(body))
         headers = {k: v for k, v in request.headers.items() if k.lower() not in REQ_DROP}
-        headers["Accept-Encoding"] = "identity"   # aiohttp 가 기본값(gzip)을 다시 넣지 않게 명시한다
+        headers["Accept-Encoding"] = "identity"   # set explicitly so that aiohttp does not add its default (gzip) back
         url = upstream + request.rel_url.raw_path_qs if hasattr(request.rel_url, "raw_path_qs") else upstream + str(request.rel_url)
         rec = {"ts": round(t0, 3), "tag": tag, "method": request.method, "path": request.path, **meta}
         sess = request.app["sess"]
@@ -167,7 +171,7 @@ def make_app(args):
                         try:
                             await resp.write(chunk)
                         except (ConnectionResetError, RuntimeError):
-                            client_gone = True   # 하네스가 먼저 끊어도 응답은 끝까지 읽어 usage 를 남긴다
+                            client_gone = True   # keep reading to the end so usage is recorded even if the harness disconnects first
                 if not client_gone:
                     try:
                         await resp.write_eof()
