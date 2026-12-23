@@ -116,7 +116,7 @@
 | kgateway | PASS | PASS | PASS | robust |
 | traefik | n/a | PASS | PASS | robust |
 
-> **failover-recovery 상세**(데이터플레인 강제 재시작 후 복구, rounds-ops 별도 캠페인): nginx 복구~13s, envoy 복구~13s, istio 무중단, cilium 측정제외(공유 eBPF), kong 복구~34s, kgateway 무중단, traefik 복구~13s. 무중단=파드 교체 중 트래픽 무손실(outage 0), 복구~Ns=약 N초 공백 후 정상화. 모두 파드 교체(pod_changed)로 교란 확인됨.
+> **failover-recovery 상세**(데이터플레인 강제 재시작 후 복구, rounds-ops 별도 캠페인): nginx 복구\~13s, envoy 복구\~13s, istio 무중단, cilium 측정제외(공유 eBPF), kong 복구\~34s, kgateway 무중단, traefik 복구\~13s. 무중단=파드 교체 중 트래픽 무손실(outage 0), 복구\~Ns=약 N초 공백 후 정상화. 모두 파드 교체(pod_changed)로 교란 확인됨.
 
 > **health-check 상세**(능동 health check가 unhealthy 백엔드를 풀에서 빼는가. good 2 + bad 1(/health 503) 백엔드, bad 완전 제거 시 지원, rounds-ops): nginx 미지원, envoy 지원, istio 미지원, cilium 미지원, kong 지원, kgateway 지원, traefik 미지원. 지원=envoy BackendTrafficPolicy / kong KongUpstreamPolicy / kgateway BackendConfigPolicy의 능동 probe. 미지원=능동 HC 미노출(nginx는 Plus 전용, istio는 mesh outlier, cilium/traefik 미노출).
 

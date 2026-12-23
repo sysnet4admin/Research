@@ -1115,7 +1115,8 @@ def main() -> None:
             sfx = _LANG_SUFFIX[lang]
             md_path = out / f"README_tables{sfx}.md"
             html_path = out / f"report{sfx}.html"
-            md_path.write_text(md)
+            # GitHub 은 한 문단에 ~ 가 2개 이상이면 취소선으로 표시한다. HTML 에는 그대로 둔다
+            md_path.write_text(md.replace("복구~", "복구\\~"))
             html_path.write_text(html)
             print(f"{v} [{lang}] → {html_path}, {md_path}")
 
