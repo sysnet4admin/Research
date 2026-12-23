@@ -30,7 +30,7 @@ This is not a general coding benchmark; it is scoped to the **AIOps / SRE** cont
 
 ## Open-weight extension
 
-Using this benchmark's 10 scenarios and cluster unchanged, I compared 9 open-weight models with 5 commercial models and published the results in [aiops-open-weight-benchmark](../aiops-open-weight-benchmark/README.md) (2026-10). All 5 commercial models (0.953 to 0.996) scored above all 9 open-weight models (0.490 to 0.935), and on the 7 routine incidents the top 3 open-weight models scored the same as the commercial models. The interpretation and model selection guide are in the [blog post](https://kuberneteslab.dev/en/blog/aiops-open-weight-benchmark/).
+Using this benchmark's 10 scenarios and cluster unchanged, I compared 9 open-weight models with 5 commercial models and published the results in [aiops-open-weight-benchmark](../aiops-open-weight-benchmark/README.md) (2026-10). All 5 commercial models (0.920 to 0.994) scored above all 9 open-weight models (0.490 to 0.893), and on the 7 routine incidents the top 3 open-weight models scored the same as the commercial models. The interpretation and model selection guide are in the [blog post](https://kuberneteslab.dev/en/blog/aiops-open-weight-benchmark/).
 
 ## Environment
 

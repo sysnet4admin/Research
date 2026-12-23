@@ -2,126 +2,163 @@
 
 [한국어](README_ko.md)
 
-Benchmarks and proof-of-concept studies on Kubernetes, Cloud Native, and AI, the research backing for [kuberneteslab.dev](https://kuberneteslab.dev/en/).
-
----
-
-## About
-
-**[KubernetesLab](https://kuberneteslab.dev/en/)** is a research, consulting, and education platform focused on Kubernetes, Cloud Native, and AI. Each project in this repository is a hands-on study published as a blog post on the site. The research covers three areas:
-
-- **AI / AIOps**: benchmarking AI coding agents, open-weight models, and agent harnesses on real Kubernetes operations and incident-response tasks
-- **Agent protocols**: what MCP, A2A, and the gateways in front of them actually enforce, observe, and cost, measured rather than read off the spec
-- **Kubernetes**: Gateway API implementations, CNI standing cost, cluster optimization, observability
-- **FinOps**: cost reduction studies on EKS and AKS (49% and 48% savings)
-
----
+Hands-on measurements and comparisons on Kubernetes, Cloud Native, and AI. The results are also published as blog posts on [kuberneteslab.dev](https://kuberneteslab.dev/en/).
 
 ## Projects
 
-### [AIOps-Agent-Benchmark](./agentic-ai/aiops-agent-benchmark)
+Click a name to open its summary and links. The left column is the [agentic-ai](./agentic-ai) folder and the right column is [cloud-native](./cloud-native).
 
-Compares nine AI coding agents (Claude, Gemini, Codex) on identical Kubernetes incident-response scenarios, measuring quality, safety, and efficiency.
+<table>
+<tr><th width="50%">Agentic AI</th><th width="50%">Cloud Native</th></tr>
+<tr>
+<td width="50%" valign="top">
 
-→ [Blog post](https://kuberneteslab.dev/en/blog/aiops-agent-benchmark/) | [README (EN)](./agentic-ai/aiops-agent-benchmark/README.md) | [README (KO)](./agentic-ai/aiops-agent-benchmark/README_ko.md) | [Methodology](./agentic-ai/aiops-agent-benchmark/GUIDANCE.md)
+#### Agent protocols
 
----
+<details>
+<summary><b>mcp-server-benchmark</b><br>6 MCP servers for Kubernetes</summary>
+<br>
 
-### [agentic-ai/aiops-open-weight-benchmark](./agentic-ai/aiops-open-weight-benchmark)
+Only the MCP server changes across 240 runs; the model, 10 scenarios and harness stay fixed. 4 of the 6 scored below the baseline that used a plain shell and no MCP server (0.9167).
 
-Runs 9 open-weight models and 5 commercial models through 3 agent harnesses (opencode, Codex CLI, goose) on the same 10 Kubernetes incident scenarios and cluster as AIOps-Agent-Benchmark, over 2,970 runs. Key findings: all 5 commercial models (0.920 to 0.994) score above all 9 open-weight models (0.490 to 0.893), the top 3 open-weight models match the commercial models on the 7 routine incidents, and the gap comes from incidents where the agent has to trace the cause to the end or leave the fix to another team.
+[Blog](https://kuberneteslab.dev/en/blog/mcp-server-benchmark/) | [README](./agentic-ai/mcp-server-benchmark/README.md)
 
-→ [Blog post](https://kuberneteslab.dev/en/blog/aiops-open-weight-benchmark/) | [README (EN)](./agentic-ai/aiops-open-weight-benchmark/README.md) | [README (KO)](./agentic-ai/aiops-open-weight-benchmark/README_ko.md)
+</details>
 
----
+<details>
+<summary><b>mcp-migration</b><br>What the stateless MCP spec changes when you scale out</summary>
+<br>
 
-### [agentic-ai/harness-token-benchmark](./agentic-ai/harness-token-benchmark)
+On the old spec, median throughput fell from 199.9 to 33.2 rps at 4 replicas. The server ported to the 2026-07-28 spec held the target rate in every condition measured.
 
-Measures how many tokens the same model uses on different agent harnesses (goose 1.41.0 and 1.60.1, goose with a Kubernetes MCP server and deferred tool loading, Codex CLI or Claude Code, opencode), recording every call through a proxy between the harness and the model server, over 1,050 runs (5 models x 7 setups x 3 rounds). Key findings: input tokens per round differ by 1.60 to 9.45 times by harness for the same model, the gap starts from the system prompt and tool definitions sent again with every call and grows with the number of calls and the history they carry, and the Claude models score 0.99 to 1.00 on every setup even where input tokens differ by more than 4 times.
+[Blog](https://kuberneteslab.dev/en/blog/mcp-stateless-migration/) | [README](./agentic-ai/mcp-migration/README.md)
 
-→ [Blog post](https://kuberneteslab.dev/en/blog/harness-token-benchmark/) | [README (EN)](./agentic-ai/harness-token-benchmark/README.md) | [README (KO)](./agentic-ai/harness-token-benchmark/README_ko.md)
+</details>
 
----
+<details>
+<summary><b>a2a-study</b><br>When A2A is worth using</summary>
+<br>
 
-### [agentic-ai/mcp-gateway-soak-benchmark](./agentic-ai/mcp-gateway-soak-benchmark)
+It helped when long work goes to another agent and you need to check progress or cancel it. The cost is size: the same task returned 80 bytes over HTTP and 581 bytes over A2A.
 
-Sends the same load for three days to two AAIF gateways, agentgateway v1.8.1 and Agent Router v1.3.0, in front of one MCP server, and measures the latency they add, recovery after a backend restart, and backend requests per call separately. Key findings: gateway memory grew by less than 0.2 MiB per day and p50 latency changed by at most 0.11 ms, the MCP server behind them restarted 13 times because of a known Python MCP SDK defect that agentgateway's non-default Stateless mode made worse, and whether sessions opened before a restart recover depends on the gateway and its settings.
+[Blog](https://kuberneteslab.dev/en/blog/a2a-when-to-use/) | [README](./agentic-ai/a2a-study/README.md)
 
-→ [Blog post](https://kuberneteslab.dev/en/blog/mcp-gateway-soak/) | [README (EN)](./agentic-ai/mcp-gateway-soak-benchmark/README.md) | [README (KO)](./agentic-ai/mcp-gateway-soak-benchmark/README_ko.md)
+</details>
 
----
+#### Agents and instructions
 
-### [gateway-PoC](./cloud-native/gateway-poc)
+<details>
+<summary><b>aiops-open-weight-benchmark</b><br>9 open-weight and 5 commercial models on Kubernetes incidents</summary>
+<br>
 
-Validates seven Kubernetes Gateway API implementations across 17 test cases (routing, TLS, traffic management) with 100 rounds each.
+10 incident scenarios on 3 harnesses, 2,970 runs. Every commercial model (0.920 to 0.994) scored above every open-weight model (0.490 to 0.893), but the top 3 open-weight models matched the commercial ones on the 7 routine incidents.
 
-→ [Blog post](https://kuberneteslab.dev/en/blog/gateway-api-poc/) | [README (EN)](./cloud-native/gateway-poc/README.md) | [README (KO)](./cloud-native/gateway-poc/README_ko.md)
+[Blog: models](https://kuberneteslab.dev/en/blog/aiops-open-weight-benchmark/) | [Blog: harnesses](https://kuberneteslab.dev/en/blog/aiops-open-weight-harness/) | [README](./agentic-ai/aiops-open-weight-benchmark/README.md)
 
----
+</details>
 
-### [agents-md-migration](./agentic-ai/agents-md-migration)
+<details>
+<summary><b>harness-token-benchmark</b><br>Whether the harness changes token usage on the same model</summary>
+<br>
 
-Measures whether moving a project context file from CLAUDE.md to AGENTS.md (via import or symlink) slows Claude Code down or costs more tokens, across 5 model configurations on Kubernetes incident-response tasks. Result: no penalty on either axis.
+5 models on 7 harness setups, 1,050 runs. Input tokens per round differed by 1.60 to 9.45 times on the same model, starting from the system prompt and tool definitions sent again with every call.
 
-→ [Blog post](https://kuberneteslab.dev/en/blog/agents-md-migration/) | [README (EN)](./agentic-ai/agents-md-migration/README.md) | [README (KO)](./agentic-ai/agents-md-migration/README_ko.md)
+[Blog](https://kuberneteslab.dev/en/blog/harness-token-benchmark/) | [README](./agentic-ai/harness-token-benchmark/README.md)
 
----
+</details>
 
-### [cni-benchmark](./cloud-native/cni-benchmark)
+<details>
+<summary><b>aiops-agent-benchmark</b><br>9 Claude, Gemini and Codex CLI agents on the same incidents</summary>
+<br>
 
-Measures the standing resource cost of five CNIs (Calico, Cilium, Flannel, Antrea, kube-router) across 14 configurations and 6 load phases: CPU, memory, and eBPF map kernel memory, over a campaign spanning nine days. Key findings: memory (not CPU) separates the conditions, and switching kube-proxy to nftables mode alone cuts its memory usage by 70%.
+Quality, safety and efficiency on the same scenarios and cluster (May 2026). Overall scores ranged from 0.608 to 0.733, and the highest came from Sonnet 4.6 rather than a flagship model.
 
-→ [Blog post](https://kuberneteslab.dev/en/blog/cni-standing-cost/) | [README (EN)](./cloud-native/cni-benchmark/README.md) | [README (KO)](./cloud-native/cni-benchmark/README_ko.md)
+[Blog](https://kuberneteslab.dev/en/blog/aiops-agent-benchmark/) | [README](./agentic-ai/aiops-agent-benchmark/README.md) | [Methodology](./agentic-ai/aiops-agent-benchmark/GUIDANCE.md)
 
----
+</details>
 
-### [cloud-native/snapshotter-benchmark](./cloud-native/snapshotter-benchmark)
+<details>
+<summary><b>agents-md-migration</b><br>Whether moving CLAUDE.md to AGENTS.md slows Claude Code down</summary>
+<br>
 
-Asks whether large AI images (CUDA, vLLM and NeMo, 4.9 to 20.0GB compressed) have a better option than containerd's default overlayfs, using the 7 snapshotters in the containerd 2.4.1 release binary. It compares unpack, disk, reads, image deletion and the memory left after creating 8 Kubernetes pods. Key findings: no snapshotter beats overlayfs on every item; on a 100-layer image btrfs and native could not pull it and compressed erofs could not create its container; erofs, devmapper and blockfile left 1.51 to 4.31GB less kubelet available memory while kernel MemAvailable stayed the same.
+Kubernetes incident tasks on 5 model configurations. Moving by import or symlink cost nothing in speed or tokens.
 
-→ [Blog post](https://kuberneteslab.dev/en/blog/snapshotter-benchmark/) | [README (EN)](./cloud-native/snapshotter-benchmark/README.md) | [README (KO)](./cloud-native/snapshotter-benchmark/README_ko.md)
+[Blog: migration cost](https://kuberneteslab.dev/en/blog/agents-md-migration/) | [Blog: native loading](https://kuberneteslab.dev/en/blog/agents-md-native/) | [README](./agentic-ai/agents-md-migration/README.md)
 
----
+</details>
 
-### [mcp-migration](./agentic-ai/mcp-migration)
+#### Agent gateways
 
-Measures what the MCP 2026-07-28 stateless revision changes for a server running on Kubernetes. The same workload runs on a session-based server and on a port to the new spec, under scale-out, pod replacement, and three handle designs. Key findings: the old spec loses throughput as replicas are added (median 199.9 to 33.2 rps at four replicas, with 37,844 session losses out of 78,000 requests) and varies run to run, the new spec holds the offered rate in every condition measured, and a port that leaves handle state in pod memory reproduces the old failure behind HTTP 200.
+<details>
+<summary><b>mcp-gateway-soak-benchmark</b><br>agentgateway and Agent Router under 3 days of load</summary>
+<br>
 
-→ [Blog post](https://kuberneteslab.dev/en/blog/mcp-stateless-migration/) | [README (EN)](./agentic-ai/mcp-migration/README.md) | [README (KO)](./agentic-ai/mcp-migration/README_ko.md)
+Gateway memory grew by less than 0.2 MiB per day and p50 latency changed by at most 0.11 ms, while the MCP server behind them restarted 13 times.
 
----
+[Blog](https://kuberneteslab.dev/en/blog/mcp-gateway-soak/) | [README](./agentic-ai/mcp-gateway-soak-benchmark/README.md)
 
-### [mcp-server-benchmark](./agentic-ai/mcp-server-benchmark)
+</details>
 
-Compares six Kubernetes MCP servers on one scale: the probe model, the ten incident scenarios, the harness, the cluster, and the scoring are held fixed and only the MCP server is swapped, over 240 runs. Key findings: plugging in an MCP server is not free quality, since four of the six score below the plain-shell baseline (0.9167), and every general-purpose server costs more tokens than shell because tool definitions ship into the context window. The top two are close enough that cost, not score, should decide.
+<details>
+<summary><b>agentgateway-study</b><br>What agentgateway actually enforces and records for MCP and A2A</summary>
+<br>
 
-→ [Blog post](https://kuberneteslab.dev/en/blog/mcp-server-benchmark/) | [README (EN)](./agentic-ai/mcp-server-benchmark/README.md) | [README (KO)](./agentic-ai/mcp-server-benchmark/README_ko.md)
+An MCP authorization policy conditioned on tool arguments passed validation but blocked every call (v1.5.0, reported upstream as #3092). Going through the gateway cost under 1 ms at p50 per tool call.
 
----
+[Blog](https://kuberneteslab.dev/en/blog/agentgateway-mcp-enforcement/) | [README](./agentic-ai/agentgateway-study/README.md) | [A2A results](./agentic-ai/agentgateway-study/a2a/README.md)
 
-### [agentgateway-study](./agentic-ai/agentgateway-study)
+</details>
 
-Measures whether agentgateway (v1.5.0 on Kubernetes 1.37; first round on v1.4.1) actually enforces and observes what its docs say when fronting MCP servers. Key findings: an authorization rule conditioned on tool arguments passes validation yet locks the whole backend (reported upstream as #3092), policies evaluate the original tool name rather than the renamed one, traceparent propagates in both the header and `_meta`, the gateway costs under 1 ms at p50 per tool call and does not lower the tail at any backend processing time, and allowlist filtering of `tools/list` is free at the gateway but saves no latency. The A2A surface (card rewriting, no A2A authorization) is a section of the same study.
+<details>
+<summary><b>agent-router-study</b><br>What Agent Router actually enforces and records for MCP</summary>
+<br>
 
-→ [README (EN)](./agentic-ai/agentgateway-study/README.md) | [README (KO)](./agentic-ai/agentgateway-study/README_ko.md)
+It could block calls by argument values, not only by tool name (v1.1.0). Default settings added 20 ms per response, which dropped to 0.5 ms after lowering the iteration count used to decrypt session IDs.
 
----
+[Blog](https://kuberneteslab.dev/en/blog/agent-router-mcp-gateway/) | [README](./agentic-ai/agent-router-study/README.md)
 
-### [agentgateway-study/a2a](./agentic-ai/agentgateway-study/a2a)
+</details>
 
-Measures what agentgateway (v1.5.0) actually enforces and observes when fronting an A2A agent. Key findings: agent card rewriting is opt-in and a mixed-format card (v0.3 `url` plus v1.0 `supportedInterfaces`, the official Python SDK's default) keeps advertising the direct backend address even with the switch on, so a v0.3 client bypasses the gateway; the A2A surface has no request-authorization policy (observation without enforcement); JSON-RPC errors ride HTTP 200 but land in the access log; the gateway hop costs +0.8 to 3.0 ms p50 depending on connection mode, with A2A protocol processing itself at +0.0 to 0.2 ms.
+</td>
+<td width="50%" valign="top">
 
-→ [README (EN)](./agentic-ai/agentgateway-study/a2a/README.md) | [README (KO)](./agentic-ai/agentgateway-study/a2a/README_ko.md)
+#### Networking
 
----
+<details>
+<summary><b>cni-benchmark</b><br>CPU and memory that 5 CNIs use all the time</summary>
+<br>
 
-### [a2a-study](./agentic-ai/a2a-study)
+Calico, Cilium, Flannel, Antrea and kube-router in 14 configurations over 9 days. The gap was in memory, not CPU, and switching kube-proxy to nftables mode cut its memory by 70%.
 
-Asks when and how A2A is actually useful, rather than what the spec says. Stage 1 measures three things: what the spec declares against what the official SDK does by default, how A2A compares with MCP and with plain HTTP for the same handoff, and what the protocol itself costs. Stage 2 will cover interoperability across the two generations and passing through a gateway. This is a separate study from the A2A surface of agentgateway above, which measures what a gateway enforces; this one measures the protocol.
+[Blog](https://kuberneteslab.dev/en/blog/cni-standing-cost/) | [README](./cloud-native/cni-benchmark/README.md)
 
-→ [README (EN)](./agentic-ai/a2a-study/README.md) | [README (KO)](./agentic-ai/a2a-study/README_ko.md)
+</details>
 
----
+<details>
+<summary><b>gateway-poc</b><br>7 Gateway API implementations</summary>
+<br>
+
+Measured on Gateway API v1.4 for teams moving off ingress-nginx. All 7 passed the Core features, but support for the 13 Extended features ranged from 6 to 13.
+
+[Blog: v1.4 re-scoring](https://kuberneteslab.dev/en/blog/gateway-api-poc-v1.4/) | [Blog: first comparison](https://kuberneteslab.dev/en/blog/gateway-api-poc/) | [README](./cloud-native/gateway-poc/README.md)
+
+</details>
+
+#### Container runtime
+
+<details>
+<summary><b>snapshotter-benchmark</b><br>containerd snapshotters for large AI images</summary>
+<br>
+
+CUDA, vLLM and NeMo images (4.9 to 20.0 GB compressed) on 7 snapshotters. None of them beat the default overlayfs on every item.
+
+[Blog](https://kuberneteslab.dev/en/blog/snapshotter-benchmark/) | [README](./cloud-native/snapshotter-benchmark/README.md)
+
+</details>
+
+</td>
+</tr>
+</table>
 
 ## Author
 

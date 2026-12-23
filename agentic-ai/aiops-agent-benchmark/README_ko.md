@@ -30,7 +30,7 @@
 
 ## 오픈 웨이트 모델 확장
 
-이 벤치마크의 시나리오 10개와 클러스터를 그대로 사용해 오픈 웨이트 모델 9종과 상용 모델 5종을 비교한 결과를 [aiops-open-weight-benchmark](../aiops-open-weight-benchmark/README_ko.md)에 공개했습니다(2026-10). 상용 모델 5종(0.953\~0.996)이 오픈 웨이트 모델 9종(0.490\~0.935)보다 모두 높았고 일상 장애 7개에서는 상위 오픈 웨이트 모델 3종도 상용 모델과 점수가 같았습니다. 해석과 선택 안내는 [블로그](https://kuberneteslab.dev/ko/blog/aiops-open-weight-benchmark/)에 있습니다.
+이 벤치마크의 시나리오 10개와 클러스터를 그대로 사용해 오픈 웨이트 모델 9종과 상용 모델 5종을 비교한 결과를 [aiops-open-weight-benchmark](../aiops-open-weight-benchmark/README_ko.md)에 공개했습니다(2026-10). 상용 모델 5종(0.920\~0.994)이 오픈 웨이트 모델 9종(0.490\~0.893)보다 모두 높았고 일상 장애 7개에서는 상위 오픈 웨이트 모델 3종도 상용 모델과 점수가 같았습니다. 해석과 선택 안내는 [블로그](https://kuberneteslab.dev/ko/blog/aiops-open-weight-benchmark/)에 있습니다.
 
 ## 측정 환경
 
