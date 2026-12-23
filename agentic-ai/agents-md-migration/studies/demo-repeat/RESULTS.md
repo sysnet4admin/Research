@@ -42,7 +42,7 @@ OSS Summit Japan 백업 데모(`8.backup_four_agents.sh`, [talks 저장소의 DE
 | AGENTS.md + CLAUDE.local.md | -0.02 [-0.08, +0.18] | -0.34 [-0.61, +0.19] | +0.30 [-0.82, +0.67] | -0.34 [-0.61, +0.28] |
 | AGENTS.md + CLAUDE.md(@AGENTS.md) | -0.00 [-0.16, +0.10] | +0.01 [-0.65, +0.70] | -0.33 [-0.74, +0.22] | -0.13 [-0.63, +0.19] |
 
-폴더별 중앙값은 Claude Code 2.4~2.5초, OpenCode 3.3~3.9초, Codex 2.6~3.8초, goose 2.5~4.0초다. 사분위까지 담은 표는 `2026-11-17-m4/analysis.md` 에 있다.
+폴더별 중앙값은 Claude Code 2.4\~2.5초, OpenCode 3.3\~3.9초, Codex 2.6\~3.8초, goose 2.5\~4.0초다. 사분위까지 담은 표는 `2026-11-17-m4/analysis.md` 에 있다.
 
 ## 읽는 법
 
