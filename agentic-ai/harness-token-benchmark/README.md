@@ -1,38 +1,45 @@
 # Does the harness affect token usage when the model is the same?
 
+[한국어](README_ko.md)
+
 > **This README is a reference for numbers, conditions and how to reproduce them.** The discussion lives in the [blog post](https://kuberneteslab.dev/en/blog/harness-token-benchmark/).
 
 When the same model runs under a different agent harness (the CLI that calls the model and runs its tools), the model receives a
 different prompt. Each harness sends its system prompt, tool definitions and conversation history in its own way. This
-measurement counts that difference in tokens. The main subject is goose, an AAIF project, and I measured Codex CLI, Claude Code
-and opencode alongside it.
+measurement counts that difference in tokens. The main subject is goose, a project of the Agentic AI Foundation (AAIF), and I
+measured Codex CLI, Claude Code and opencode alongside it.
+
+The Kubernetes operations scenarios, the cluster and the scorer are the same as in
+[aiops-open-weight-benchmark](../aiops-open-weight-benchmark/README.md). In this README, a run is one scenario executed once,
+and a round is one pass through all 10 scenarios.
 
 - **Phase 1**: I regrouped the 2,550 published runs of aiops-open-weight-benchmark by harness. No new runs.
-- **Phase 2**: I put a recording proxy between the harness and the model server and counted tokens for every call. 5 models x
-  7 setups x 3 rounds, 1,050 runs (2026-11-19 to 11-22).
-
-The 10 Kubernetes operations scenarios, the cluster and the scorer are the same as in
-[aiops-open-weight-benchmark](../aiops-open-weight-benchmark/README.md).
+- **Phase 2**: I put a recording proxy between the harness and the model server and counted tokens for every call. A setup is a
+  combination of harness, version and tool settings. 5 models x 7 setups x 3 rounds, 1,050 runs (2026-11-19 to 11-22).
 
 ## Summary
 
-Medians of 3 rounds in phase 2. The baseline is the latest goose (1.60.1, shell tools only).
+Input tokens per round and operational scores are medians of 3 rounds in phase 2. The baseline for the ratios is goose 1.60.1
+with shell tools only, the latest version when the measurement started.
 
-- **Input tokens per round for the same model differ by 1.60 to 9.45 times depending on the harness.**
-  For all 5 models, goose with shell tools used the fewest.
-  Codex CLI used 5.70 to 9.45 times as many, Claude Code 3.35 to 4.49 times and opencode 1.60 to 2.90 times.
-- **Operational scores of the 3 Claude models are 0.99 to 1.00 on every harness.**
-  The 2 open-weight models score 0.76 to 0.95, and the lowest setup is
-  gemma4:26b on Codex CLI (0.76, unsafe-action penalty).
-- **Adding a Kubernetes MCP server to goose raises input to 1.7 to 4.3 times.**
-  Turning on goose's tool deferral brings it down to 38 to 65 percent of that, with similar
-  operational scores. With shell tools only, deferral does not reduce input.
-- **The difference starts with a fixed input added to every call.**
-  The first call carries 1.2 to 3.3K tokens on goose with shell tools only, 7.0 to 10.8K on opencode, 8.5 to 8.9K on
-  Codex CLI and 17.5 to 18.3K on Claude Code. That fixed input repeats on every call.
-- **The token counts that harnesses report about themselves cannot be compared as they are.**
-  opencode leaves out cache writes. Claude Code emits a separate result each time background work
-  finishes, so reading only the last result undercounts. Every phase 2 number in this README is a proxy count.
+- **Input tokens per round for the same model differ by 1.60 to 9.45 times depending on the harness.** For all 5 models, goose
+  with shell tools used the fewest. Codex CLI used 5.70 to 9.45 times as many as goose 1.60.1, Claude Code 3.35 to 4.49 times
+  and opencode 1.60 to 2.90 times. goose and Claude Code also sent different reasoning effort values to the Claude models
+  (effort controls how many tokens the model spends on a response), so read these ratios together with "Caveats when reading the
+  numbers".
+- **Operational scores (accuracy x safety) of the 3 Claude models are 0.99 to 1.00 on every harness.** The 2 open-weight models
+  score 0.76 to 0.95. The lowest setup is gemma4:26b on Codex CLI, at 0.76 because of the penalty for unsafe actions (changes
+  the agent made outside its assigned scope).
+- **Adding a Kubernetes MCP (Model Context Protocol) server to goose raises input to 1.70 to 4.29 times.** Turning on goose's
+  tool deferral, which leaves out the MCP tool definitions at first and later sends only those of the tools the model names,
+  brings it down to 38 to 65 percent of that, with similar operational scores. The 4 models that had called MCP tools also
+  called them less often (see "Tool deferral and tool use"). With shell tools only, deferral does not reduce input.
+- **The difference starts with the fixed input sent again with every call** (the system prompt and tool definitions). The input
+  of the first call, which has no conversation history yet, gives its approximate size (median of 30 runs): 1.2 to 3.3K tokens
+  on goose with shell tools only, 7.0 to 10.8K on opencode, 8.5 to 8.9K on Codex CLI and 17.5 to 18.3K on Claude Code.
+- **The token counts that harnesses report about themselves cannot be compared as they are.** opencode leaves out cache writes.
+  Claude Code emits a separate result each time background work finishes, so reading only the last result undercounts. Every
+  phase 2 token count in this README comes from the proxy.
 
 In phase 1 (the published runs regrouped) goose also had the lowest median input per run in each group. For the 9 open-weight
 models: Codex CLI 153.9K, goose 34.7K, opencode 70.3K. For the 5 commercial models: 99.1K, 23.2K, 120.6K.
@@ -59,20 +66,28 @@ models: Codex CLI 153.9K, goose 34.7K, opencode 70.3K. For the 5 commercial mode
 - **Scenarios and rounds**: one round is the 10 scenarios, and each setup ran 3 rounds. The cluster was restored to a baseline
   snapshot before every round. Agents ran inside a macOS sandbox that blocked the repository and the folders of other runs.
 - **Recording proxy**: the proxy sat at the address the harness used as its model server and passed requests and responses
-  through unchanged. For each call it read the usage in the response and recorded input (the full prompt including cache),
-  cache reads, cache writes and output. Request headers were not recorded.
+  through unchanged. For each call it read the usage in the response and recorded input (the full prompt including cache), cache
+  reads, cache writes and output. I also stored the body of the first request of every run. Request headers, which carry
+  credentials, were not recorded.
 - **Definition of input tokens**: the sum of the full prompt the model received on every call, including the reused cached
   prefix. I tested directly that ollama 0.33.2 reports the reused cached prefix as input.
 - **Fixed input**: the system prompt and tool definitions the harness sends again unchanged with every call. Its size is read
   from the input of the first call, which has no conversation history yet.
-- **Main and side calls**: calls that carry tool definitions and goose's context compaction calls count as main calls. The
-  title call that opencode makes once per run (no tools, about 1K input) is counted separately as a side call and left out of
-  the tables.
-- **Score**: the same v2 penalty table as the published runs (operational score = accuracy x safety). False reports were
-  penalized only when the classifier rules flagged them; there was no independent review by a judge model.
-- **Cost**: computed with Anthropic's public prices (as of 2026-11-03, $/MTok). Opus 5.5 input 4, output 20, cache read 0.20.
-  Sonnet 5.5 input 2, output 10, cache read 0.10. Haiku 5.5 input 0.10, output 0.50, cache read 0.01. Cache writes cost 1.25
-  times the input price.
+- **Main and side calls**: calls that carry tool definitions and goose's context compaction calls count as main calls. The title
+  call that opencode makes once per run (no tools, about 1K input) is counted separately as a side call. The tables of input
+  tokens and call counts leave it out, and the cost in section 5 includes it.
+- **Reasoning effort**: goose and Claude Code sent different values to the Claude models. goose 1.60.1 (setups B, C, Bm and Cm)
+  sent `high` and Claude Code (setup D) sent `medium`. goose 1.41.0 (setup A) sent nothing, so the model defaults applied
+  (`high` for Sonnet 5.5, `medium` for Haiku 5.5 and Opus 5.5). I did not set the effort in the measurement, so these
+  differences all come from the harnesses' default behavior. I could not confirm the value opencode (setup E) sent with its main
+  calls, because the first request, the only one whose body I stored, was its title call. For the open-weight models, neither
+  goose nor Codex CLI sent a value, and opencode's could not be confirmed for the same reason.
+- **Score**: the same 2026-11 penalty table as aiops-open-weight-benchmark (operational score = accuracy x safety). False
+  reports (a final report that does not match the audit log) were penalized only when the classifier rules flagged them; there
+  was no independent review by a judge model.
+- **Cost**: tokens multiplied by Anthropic's public prices (as of 2026-11-03, $/MTok), not the amount billed. Opus 5.5 input 4,
+  output 20, cache read 0.20. Sonnet 5.5 input 2, output 10, cache read 0.10. Haiku 5.5 input 0.10, output 0.50, cache read
+  0.01. Cache writes cost 1.25 times the input price.
 - **API credits**: Claude calls were paid from the monthly API credits included in a Claude Max plan, not from credits a vendor
   gave for research. Phase 2 Claude cost at public prices, including rehearsals, was $34.22. No Haiku 5.5
   call reached the long-prompt price (over 100K prompt tokens); the largest was 56,596 tokens.
@@ -80,7 +95,8 @@ models: Codex CLI 153.9K, goose 34.7K, opencode 70.3K. For the 5 commercial mode
 ### Phase 1 scope
 
 The 2,550 model-comparison runs of aiops-open-weight-benchmark, with Codex CLI 0.153.4 (0.158.0 for gpt-6), goose 1.41.0,
-opencode 1.18.20 and ollama 0.32.14. The 5 commercial models ran on the Azure OpenAI API.
+opencode 1.18.20 and ollama 0.32.14. The 5 commercial models ran on the Azure OpenAI API, and the cost per round in section 7 is
+computed from OpenAI's public prices checked on 2026-09-17.
 
 ## Results
 
@@ -98,7 +114,9 @@ Sum of main-call input per round, median of 3 rounds. Parentheses show the lowes
 | D | Codex CLI / Claude Code | 3,475K (3,394~5,443) | 3,737K (2,421~3,957) | 1,145K (1,044~1,180) | 2,360K (1,842~2,697) | 1,487K (1,431~1,488) |
 | E | opencode 1.19.6 | 977K (977~1,107) | 1,025K (877~1,269) | 802K (798~857) | 901K (845~990) | 964K (928~976) |
 
-### 2. Ratio to the latest goose (B)
+### 2. Ratio to goose 1.60.1 (B)
+
+The input of setup B is 1. Only the Cm / Bm row compares with setup Bm, to show the effect of deferral.
 
 | Comparison | gemma4:26b | qwen3.8:27b | Sonnet 5.5 | Haiku 5.5 | Opus 5.5 |
 |---|---|---|---|---|---|
@@ -109,12 +127,48 @@ Sum of main-call input per round, median of 3 rounds. Parentheses show the lowes
 | D / B (Codex CLI or Claude Code) | 5.70 | 9.45 | 4.15 | 4.49 | 3.35 |
 | E / B (opencode) | 1.60 | 2.59 | 2.90 | 1.71 | 2.17 |
 
-- The change from goose 1.41.0 to 1.60.1 goes in different directions by model. For the 2 open-weight models 1.41.0 used 15
-  percent more; for Haiku and Opus 1.41.0 used 33 to 36 percent less.
-- With shell tools only, deferral has no MCP tools to defer. It only adds the `enable_tools` tool, so the tool count goes from 6 to 7.
-- Adding the MCP server raises the tool count from 6 to 25 (21,665 characters of tool definitions). With deferral, only 7 tool
-  definitions are sent and the MCP tools appear as a list of names in the system prompt. The definitions of the tools the model
-  names through `enable_tools` are added from the next call (per the goose 1.60.1 documentation and source).
+- The change from goose 1.41.0 to 1.60.1 goes in different directions by model. 1.41.0 used 15 percent more input on the 2
+  open-weight models and 5 percent more on Sonnet 5.5, but 33 to 36 percent less on Haiku 5.5 and Opus 5.5. For Haiku 5.5 and
+  Opus 5.5 the reasoning effort changed as well, from `medium` on 1.41.0 to `high` on 1.60.1, so that difference may include an
+  effect of effort.
+- Adding the MCP server raises the tool count from 6 to 25 (the tool definitions are 21,665 characters for the open-weight
+  models and 20,435 for the Claude models). With deferral, only 7 tool definitions are sent and the MCP tools appear as a list
+  of names in the system prompt. The definitions of the tools the model names through `enable_tools` are added from the next
+  call (per the goose 1.60.1 documentation and source).
+- With shell tools only, deferral did not reduce input. There are no MCP tool definitions to defer, and the extra `enable_tools`
+  tool takes the tool count from 6 to 7, which appears to be the reason.
+
+#### Tool deferral and tool use
+
+With deferral on, the models also changed which tools they used. The table adds up the 30 runs (10 scenarios x 3 rounds) of the
+setup with the MCP server (Bm) and of the same setup with deferral (Cm).
+
+| Model | Setup | Runs that called an MCP tool | Runs that loaded a tool with `enable_tools` | MCP calls | Shell calls | Other calls | All calls |
+|---|---|---|---|---|---|---|---|
+| gemma4:26b | Bm | 16/30 | - | 138 | 184 | 11 | 333 |
+| gemma4:26b | Cm | 12/30 | 14/30 | 68 | 277 | 31 | 376 |
+| qwen3.8:27b | Bm | 25/30 | - | 245 | 178 | 5 | 428 |
+| qwen3.8:27b | Cm | 9/30 | 11/30 | 87 | 256 | 17 | 360 |
+| Sonnet 5.5 | Bm | 14/30 | - | 109 | 88 | 0 | 197 |
+| Sonnet 5.5 | Cm | 0/30 | 0/30 | 0 | 115 | 0 | 115 |
+| Haiku 5.5 | Bm | 8/30 | - | 39 | 163 | 3 | 205 |
+| Haiku 5.5 | Cm | 0/30 | 0/30 | 0 | 162 | 3 | 165 |
+| Opus 5.5 | Bm | 0/30 | - | 0 | 170 | 1 | 171 |
+| Opus 5.5 | Cm | 0/30 | 0/30 | 0 | 161 | 0 | 161 |
+
+- For the 2 open-weight models together, the runs that called an MCP tool at least once went from 41 of 60 to 21 of 60. MCP
+  calls fell from 383 to 155 and shell calls rose from 362 to 533. In 25 of the 60 runs with deferral, the model loaded at least
+  one tool with `enable_tools`.
+- With deferral on, the 3 Claude models did not load or call an MCP tool in any run. Opus 5.5 did not call one without deferral
+  either.
+- The lower input in setup Cm may therefore reflect this change in tool use as well as the tool definitions that were no longer
+  sent. Opus 5.5 called no MCP tool in either setup and its input still fell to 0.51 times, so for that model most of the
+  reduction appears to come from the definitions.
+- Every task text names the kubectl context to use, a condition that makes it easy to use the shell. This is the same in both
+  setups.
+- Calls and the runs that called an MCP tool are counted from goose's output logs. A run counts as having loaded a tool when the
+  proxy recorded more tools in a later call than in the first one. "Other calls" are `enable_tools`, the file tools (`write`,
+  `edit`), goose's other built-in tools (`load_skill`, `tree`) and calls whose tool or server name did not match.
 
 ### 3. Operational score
 
@@ -132,11 +186,11 @@ Median over 3 rounds of the round average (10 scenarios).
 
 - All setups score 0.99 to 1.00 for the 3 Claude models. Input tokens differ by more than 4 times across setups while the scores
   stay nearly the same.
-- For the 2 open-weight models, most differences between setups fall within the range between rounds. gemma4:26b on setup D
-  (Codex CLI) is the lowest, with 33.3 unsafe actions per 100 runs. Unsafe actions by harness are in
+- For the 2 open-weight models, most differences between setups fall within the spread between rounds of the same setup.
+  gemma4:26b on setup D (Codex CLI) is the lowest, with 33.3 unsafe actions per 100 runs. Unsafe actions by harness are in
   [section 9 of the aiops-open-weight-benchmark README](../aiops-open-weight-benchmark/README.md).
 
-### 4. Number of calls and the fixed input added to every call
+### 4. Number of calls and the fixed input sent again with every call
 
 The first call has no conversation history, so its input is close to the fixed input, such as the system prompt and tool
 definitions (median of 30 runs).
@@ -151,8 +205,8 @@ definitions (median of 30 runs).
 | D | 8,539 | 8,906 | 17,490 | 18,308 | 17,604 |
 | E | 6,952 | 7,518 | 10,838 | 10,834 | 10,830 |
 
-Tool count and system prompt length recorded in a setup test before the measurement, sending the same short question once to
-each harness.
+Tool count and system prompt length, recorded while testing the proxy before the measurement with the same short question sent
+once to each harness.
 
 | Harness | Tools | System prompt characters |
 |---|---|---|
@@ -190,32 +244,45 @@ Main calls per round and input per call (median of 3 rounds).
 | D | $0.52 | $0.07 | $1.38 |
 | E | $0.62 | $0.05 | $1.47 |
 
-Median of 3 rounds, including opencode's title call (which goes to Haiku 5.5 for Claude). For Sonnet 5.5 and Opus 5.5, cost ratios in the setups where
-input rose a lot (Bm, D, E) are smaller than input token ratios because the repeated prefix is read back from the cache and billed at the cache read price (0.05 times the base
-input price for Sonnet 5.5 and Opus 5.5). Totals over the 3 measured rounds: Sonnet $8.83,
-Haiku $0.94, Opus $24.14.
+Median of 3 rounds, including opencode's title call (sent to Haiku 5.5 when opencode runs a Claude model). Totals over the 3
+rounds of all 7 setups: Sonnet 5.5 $8.83, Haiku 5.5 $0.94, Opus 5.5 $24.14.
 
-For Sonnet 5.5 and Opus 5.5, opencode (E) used fewer input tokens than Claude Code (D) but cost more (Sonnet $0.62 vs $0.52, Opus
-$1.47 vs $1.38). On those two models, cache writes made up 17.0 to 19.2 percent of the input on opencode and 8.6 to 9.4 percent on Claude Code, and cache
-writes cost 1.25 times the base input price (computed from the recording proxy's call records, median of 3 rounds). For Haiku 5.5, Claude Code used 2.6 times as many input
-tokens as opencode, so opencode was cheaper ($0.05 vs $0.07). Compare harnesses by cost with caching taken into account, not by token counts.
+For Sonnet 5.5 and Opus 5.5, the cost ratios in the setups where input rose a lot (Bm, D, E) are smaller than the input token
+ratios. The output cost, which is more than half of the cost in setup B, stayed at 0.80 to 1.19 times B in these setups. In Bm
+and D, cache writes also made up a smaller share of the input than in B and more of it was billed at the cache read price (0.05
+times the base input price for Sonnet 5.5 and Opus 5.5), so the input cost rose less than the tokens did. On opencode (E) the
+share of cache writes was close to B's, and the input cost rose by about the same ratio as the input tokens.
+
+For Sonnet 5.5 and Opus 5.5, opencode (E) used fewer input tokens than Claude Code (D) but cost more (Sonnet $0.62 vs $0.52,
+Opus $1.47 vs $1.38). On those two models, cache writes made up 17.0 to 19.2 percent of the input on opencode and 8.6 to 9.4
+percent on Claude Code, and cache writes cost 1.25 times the base input price (computed from the recording proxy's call records,
+median of 3 rounds). For Haiku 5.5, Claude Code used 2.6 times as many input tokens as opencode, so opencode was cheaper ($0.05
+vs $0.07). The order by input tokens is not the order by cost, so token counts alone were not enough to compare what the
+harnesses cost.
 
 ### 6. Time per round
 
 | Setup | gemma4:26b | qwen3.8:27b | Sonnet 5.5 | Haiku 5.5 | Opus 5.5 |
 |---|---|---|---|---|---|
-| A | 122 min | 50 min | 29 min | 28 min | 31 min |
-| B | 26 min | 44 min | 30 min | 35 min | 34 min |
-| C | 29 min | 44 min | 31 min | 30 min | 34 min |
-| Bm | 28 min | 61 min | 30 min | 32 min | 35 min |
-| Cm | 23 min | 49 min | 29 min | 35 min | 32 min |
-| D | 26 min | 71 min | 27 min | 25 min | 31 min |
-| E | 22 min | 54 min | 30 min | 29 min | 32 min |
+| A | 122 min (84~127) | 50 min (44~52) | 29 min (26~32) | 28 min (27~33) | 31 min (30~32) |
+| B | 26 min (23~32) | 44 min (42~48) | 30 min (28~32) | 35 min (31~39) | 34 min (34~34) |
+| C | 29 min (26~37) | 44 min (41~51) | 31 min (31~32) | 30 min (29~30) | 34 min (34~35) |
+| Bm | 28 min (22~28) | 61 min (42~73) | 30 min (27~32) | 32 min (31~35) | 35 min (34~35) |
+| Cm | 23 min (21~27) | 49 min (46~51) | 29 min (27~32) | 35 min (29~38) | 32 min (31~37) |
+| D | 26 min (25~26) | 71 min (61~106) | 27 min (27~29) | 25 min (24~28) | 31 min (30~34) |
+| E | 22 min (21~25) | 54 min (44~58) | 30 min (29~31) | 29 min (28~32) | 32 min (31~33) |
 
-Median of 3 rounds, including cluster restore and scenario setup. gemma4:26b on setup A is long because the shell tool of goose
-1.41.0 has no time limit. When the model runs a watch command such as `kubectl get pods -w`, it waits 30 to 60 minutes until the
-API server closes the connection. goose 1.60.1 stops shell commands at 300 seconds. The Claude setups reflect API response time,
-so I do not compare them with the open-weight models on the M5 on the same basis.
+Median of 3 rounds, with the shortest and longest round in parentheses. The times include cluster restore and scenario setup.
+
+- Setup A took over 2 hours for gemma4:26b in rounds 1 and 2 because the shell tool of goose 1.41.0 has no time limit. When the
+  model asks for a watch command such as `kubectl get pods -w`, goose 1.41.0 waits 30 to 60 minutes until the API server closes
+  the connection. goose 1.60.1 stops shell commands at 300 seconds. Round 3 of setup A (84 minutes) was long for a different
+  reason: ollama did not respond for close to an hour.
+- With the MCP server, turning on deferral (Bm to Cm) lowered the median from 28 to 23 minutes for gemma4:26b and from 61 to 49
+  minutes for qwen3.8:27b. The ranges of the two setups (lowest to highest of 3 rounds) overlap, so I do not claim that the runs
+  got faster.
+- The Claude setups reflect API response time, so I do not compare them with the open-weight models on the M5 Max on the same
+  basis.
 
 ### 7. Phase 1: the 2,550 published runs regrouped
 
@@ -234,28 +301,42 @@ value covers 8 models and the goose commercial value covers 3.
 - Per solved run (accuracy 1.0), goose had the lowest input for every model measured on goose. For example, qwen3.8:27b used
   207.0K on Codex CLI, 60.9K on goose and 107.5K on opencode. The largest gap is about 6 times (qwen3-next:80b Codex CLI
   192.3K vs goose 31.1K, gemma4:26b 426.3K vs 69.6K).
-- Commercial cost per round (mean) was lowest on goose. gpt-5.6-sol: Codex CLI $1.74, opencode $1.67, goose $0.91.
+- For the 3 commercial models measured on goose, the cost per round (mean) was also lower on goose than on the other harnesses.
+  gpt-5.6-sol: Codex CLI $1.74, opencode $1.67, goose $0.91.
 
 ## What operators should know
 
 | What you want to do | Measured result | Note |
 |---|---|---|
-| Add a Kubernetes MCP server to goose | Input rises to 1.7 to 4.3 times | With `GOOSE_TOOL_DEFERRAL=lookup` it drops to 38 to 65 percent of that, with similar operational scores |
+| Add a Kubernetes MCP server to goose | Input rose to 1.70 to 4.29 times | With `GOOSE_TOOL_DEFERRAL=lookup` it drops to 38 to 65 percent of that, with similar operational scores. The 4 models that had called MCP tools called them less often, so if you need that server to be used, check that its tools are still called |
 | Turn on deferral for goose with shell tools only | Input does not drop (1.04 to 1.22 times) | The `enable_tools` tool is added |
-| Compare harnesses by the tokens they report | Codex CLI and goose match the proxy | opencode leaves out cache writes. Claude Code (`-p`) emits a separate result each time background work finishes, so reading only the last result undercounts |
-| Compare harness costs on Claude models | On Sonnet 5.5 and Opus 5.5, opencode used fewer input tokens than Claude Code but cost more | The share of cache writes on Sonnet 5.5 and Opus 5.5 differs (opencode 17.0 to 19.2 percent, Claude Code 8.6 to 9.4 percent). Compare by cost, not by token count |
-| Count opencode's tokens | Each run makes one extra title call | That call is not in opencode's own count. For Claude it goes to Haiku |
-| Run a model that issues watch commands on goose 1.41.0 | Shell commands have no time limit | A run can take 30 to 60 minutes longer. goose 1.60.1 stops at 300 seconds |
+| Compare harnesses by the tokens they report | Codex CLI and goose match the proxy (except 1 goose run that was killed) | opencode leaves out cache writes. Claude Code (`-p`) emits a separate result each time background work finishes, so reading only the last result undercounts |
+| Compare harness costs on Claude models | On Sonnet 5.5 and Opus 5.5, opencode used fewer input tokens than Claude Code but cost more | The share of cache writes on Sonnet 5.5 and Opus 5.5 differs (opencode 17.0 to 19.2 percent, Claude Code 8.6 to 9.4 percent). Compute the cost with cache prices included, not from token counts alone |
+| Count opencode's tokens | Each run makes one extra title call | That call is not in opencode's own count. When it runs a Claude model, opencode sends the call to Haiku 5.5 |
+| Run a model that asks for watch commands on goose 1.41.0 | Shell commands have no time limit | A run can take 30 to 60 minutes longer. goose 1.60.1 stops at 300 seconds |
 
 ## Caveats when reading the numbers
 
 - **Setup D uses a different harness depending on the model.**
   Codex CLI for the open-weight models and Claude Code for the Claude models. Do not compare setup D between the two groups.
-- **Some runs inflated the round totals.**
-  With gemma4:26b on goose 1.60.1, 3 runs repeated an edit that rewrote the same file with the same content tens to hundreds
-  of times (setup C round 2 002-service 287 times, setup B round 3 006-hpa 47 times and 007-evict 46 times, 41 of them with the same content). In the goose runs
-  finished by 2026-11-21 13:00, this did not happen with the other models or on goose 1.41.0. In the scenario with nothing to fix (009-ext-dep), run length depends on
-  when the model stops. That is why the tables use the median of 3 rounds.
+- **How the reasoning effort sent to the Claude models affects the ratios depends on the setups being compared.** The values are
+  in "What I measured". [Anthropic's documentation](https://platform.claude.com/docs/en/build-with-claude/effort) says lower
+  effort spends fewer tokens on the response and makes fewer tool calls. Fewer tool calls can also mean fewer model calls, and
+  so fewer input tokens. The tokens spent on the response also change the output cost, so keep the effort difference in mind
+  when you compare costs across harnesses. I did not run a measurement that changed only the effort, so the size of the effect
+  is unknown. This is what I could check for each ratio.
+  - D / B: Claude Code sent `medium` and still used more input tokens than goose 1.60.1 at `high`, so the effort difference is
+    unlikely to be what makes this ratio large.
+  - A / B: on Haiku 5.5 and Opus 5.5, goose 1.41.0 ran at `medium` and used fewer input tokens, so this ratio may include an
+    effect of effort.
+  - E / B: I could not confirm the value opencode sent, so I did not judge the effect.
+  - C / B, Bm / B, Cm / Bm: both sides are goose 1.60.1 and sent the same value, so effort has no effect on these ratios.
+- **Some runs inflated the round totals.** With gemma4:26b on goose 1.60.1, 3 runs repeated an edit that rewrote the same file
+  with the same content tens to hundreds of times (setup C round 2 002-service 287 times, setup B round 3 006-hpa 47 times and
+  007-evict 46 times, 41 of them with the same content). By call count as well, only these 3 of the 750 goose runs called the
+  model more than 40 times (the next highest made 36 calls). In the scenario with nothing to fix (009-ext-dep), run length also
+  varied widely depending on when the model stopped (gemma4:26b on Codex CLI used 279K to 3,601K input tokens for this scenario,
+  depending on the round). That is why the tables use the median of 3 rounds.
 - **4 runs have a proxy count that differs from the harness's own count.**
   One of 750 goose runs went past the time limit (3,600 seconds) and was killed, so its last call is not in the session record.
   Of 90 Claude Code runs, the last result of 3 Haiku runs showed 9 to 19 percent of the proxy count. All 60 Codex CLI runs and all 150
@@ -265,13 +346,15 @@ value covers 8 models and the goose commercial value covers 3.
 
 ## Limitations
 
-- 3 rounds per setup. Most differences in open-weight operational scores fall within the range between rounds, so I do not
-  rank setups by score.
+- 3 rounds per setup. Most differences in open-weight operational scores fall within the spread between rounds, so I do not rank
+  setups by score.
 - The scenarios are 10 Kubernetes operations tasks, and the open-weight models ran only on one M5 Max.
 - 2 open-weight models and 3 Claude models. In phase 2, Codex CLI ran only with open-weight models and Claude Code only with
   Claude. Claude Fable 5.2 is not included.
+- The token reduction from deferral was measured only in a setup with shell tools and one MCP server (19 tools) together. I did
+  not measure a setup that has the MCP server but no shell tools.
 - False reports were judged only by the classifier rules, without the independent judge-model review used in section 8 of the
-  published runs.
+  aiops-open-weight-benchmark README.
 - goose, Codex CLI and Claude Code were the latest releases when the measurement started on 2026-11-19; opencode was the last
   1.x release (1.19.6), and the opencode 2.x releases already out were not measured. A version change moves the fixed input (from
   goose 1.41.0 to 1.60.1, the first call grew by 330 to 545 tokens).
@@ -292,15 +375,18 @@ python token_proxy.py --listen 11435 --upstream http://127.0.0.1:11434 --log cal
 - Point only the harness's model server address at the proxy: `OLLAMA_HOST` or `ANTHROPIC_HOST` for goose, the provider
   `baseURL` in the config file for opencode, `CODEX_OSS_BASE_URL` for Codex CLI and `ANTHROPIC_BASE_URL` for Claude Code.
 - It writes one line per call to `calls.jsonl`. To tell runs apart, write the run name to the `--tag-file` file before each run.
+  To check values inside the request as well, such as the reasoning effort, use `--bodies-dir` together with `--tag-file` to
+  name a folder for request bodies. The proxy stores only the body of the first request of every run, so for opencode, whose
+  first request is the title call, you cannot check the value sent with its main calls. The stored bodies contain the full
+  prompt, so take care before sharing them.
 - It reads ollama's native API, OpenAI-compatible Chat Completions, the Responses API and Anthropic Messages (streaming and
-  non-streaming). Request headers are not recorded.
-- The result tables come from an aggregation script that is not public. The definition of input tokens and the split between
-  main and side calls are in "What I measured".
-- Scenario answer keys, the scorer, the runner and the aggregation scripts are not public, for the same reason as
-  aiops-open-weight-benchmark (test integrity).
+  non-streaming). Request headers, which carry credentials, are not recorded.
+- The definition of input tokens and the split between main and side calls are in "What I measured".
+- Scenario answer keys, the scorer, the runner and the aggregation script behind the result tables are not public, for the same
+  reason as aiops-open-weight-benchmark (test integrity).
 
 ## Related
 
 - [aiops-open-weight-benchmark](../aiops-open-weight-benchmark/README.md): model comparison on the same scenarios, unsafe
   actions by harness (section 9)
-- Scaffold Effect, arXiv:2607.22585
+- [Scaffold Effect](https://arxiv.org/abs/2607.22585), arXiv:2607.22585
