@@ -8,12 +8,12 @@ agentgateway를 MCP(Model Context Protocol) 게이트웨이로 쓸 때 문서에
 무엇을 막고 무엇을 조용히 잘못 막는지, 트레이스가 어디까지 이어지는지,
 게이트웨이를 거치는 비용이 얼마인지, 정책으로 안 되는 인자 통제가
 무엇으로 되는지를 측정했다.
-[gateway-PoC](../cloud-native/gateway-poc)에서 쓴 "선언 대 실제 강제" 프레임을 MCP
+[gateway-PoC](../../cloud-native/gateway-poc)에서 쓴 "선언 대 실제 강제" 프레임을 MCP
 게이트웨이에 적용한 것이다.
 
 agentgateway는 리눅스 재단 산하 Agentic AI Foundation(AAIF)의 호스티드
 프로젝트다. 측정 대상은 agentgateway v1.5.0(Kubernetes 모드, Kubernetes
-v1.37.0)이고 백엔드는 [mcp-migration](../agentic-ai/mcp-migration)에서 만든 신
+v1.37.0)이고 백엔드는 [mcp-migration](../mcp-migration)에서 만든 신
 스펙(2026-07-28) MCP 서버를 그대로 썼다. 원측정은 v1.4.1(2026-08-18,
 `agentgateway-study/v1.4.1` 브랜치에 보존)이고 이 문서는 2026-09-02 재측정
 결과다. 결정론 결과는 전부 그대로 재현됐고 지연 표만 새 스택 수치로
@@ -676,7 +676,7 @@ request`로).
 v1.37.0, VirtualBox)와 `harness/deploy_backends.sh`의 신 스펙 서버
 배포이고 게이트웨이 설치와 제거는 `harness/install_agw.sh`와
 `harness/uninstall_agw.sh`가 담당한다. v1.4.1 회차는
-[mcp-migration](../agentic-ai/mcp-migration)의 클러스터와
+[mcp-migration](../mcp-migration)의 클러스터와
 `studies/stateless-scaleout/k8s/agentgateway/` 스크립트를 썼다.
 
 ## 관련 자료

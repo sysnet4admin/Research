@@ -35,7 +35,7 @@ tracking who may call which tool. One gateway in front means the client needs on
 and control and records live in one place.
 
 Another project under the same foundation does the same job: agentgateway. So this study
-uses the same frame as [agentgateway-study](../../agentgateway-study/) but **does not copy
+uses the same frame as [agentgateway-study](../agentgateway-study/) but **does not copy
 its axes.** The two have different origins and advertise different things, so the starting
 point here is what Agent Router itself claims to do.
 
@@ -444,7 +444,7 @@ not attempt re-authentication, and the session stayed usable (3 of 3). The `acce
 reason in the 403 body did not reach the caller.
 
 Both gateways were measured in one run, so the scripts and manifests live in
-[agentgateway-study](../../agentgateway-study/) (`harness/cfp_0928.sh`, `harness/kmcp_probe.py`,
+[agentgateway-study](../agentgateway-study/) (`harness/cfp_0928.sh`, `harness/kmcp_probe.py`,
 `harness/sdk_reject_probe.py`, `k8s/kmcp/`). Per-run records are kept privately; the table
 above carries every verdict.
 
@@ -485,7 +485,7 @@ attribution), `readout.py` (read-out).
 
 ## Related
 
-- [agentgateway-study](../../agentgateway-study/): the other MCP gateway under the same
+- [agentgateway-study](../agentgateway-study/): the other MCP gateway under the same
   foundation, measured earlier with the same frame.
 - [mcp-migration](../mcp-migration/): MCP's stateless transition and scale-out, measured.
 - [mcp-server-benchmark](../mcp-server-benchmark/): six MCP servers for Kubernetes,

@@ -24,7 +24,7 @@ kubectl apply -f $EXTRA_PKGS_ADDR/metallb-native-v0.15.3.yaml
 (sleep 600 && kubectl apply -f $EXTRA_PKGS_ADDR/metallb-iprange.yaml)&
 
 # override metallb ip range for aaif-benchmark cluster
-# 이 클러스터는 192.168.2.0/24의 .100~.120 풀 배정 (루트 CLAUDE.md IP 배정표).
+# 이 클러스터는 192.168.2.0/24의 .100~.120 풀 배정 (루트 AGENTS.md IP 배정표).
 # remote metallb-iprange.yaml applies 192.168.1.11-99 (wrong subnet here) -> override + delete it.
 (sleep 660 && kubectl apply -f - <<'METALLB_EOF'
 apiVersion: metallb.io/v1beta1

@@ -32,7 +32,7 @@ MCP 게이트웨이는 에이전트(MCP 클라이언트)와 MCP 서버 사이에
 모인다.
 
 같은 일을 하는 프로젝트가 같은 재단 아래 1개 더 있다. agentgateway다. 그래서 이
-연구는 [agentgateway-study](../../agentgateway-study/)와 같은 프레임을 쓰되 **같은 축을
+연구는 [agentgateway-study](../agentgateway-study/)와 같은 프레임을 쓰되 **같은 축을
 그대로 옮기지 않는다.** 태생이 다르고 내세우는 것도 달라서, Agent Router가 스스로
 할 수 있다고 적은 것부터 확인한다.
 
@@ -416,7 +416,7 @@ agentgateway-study README 참고).
 호출자에게 가지 않았다.
 
 두 게이트웨이를 한 번에 측정했기 때문에 스크립트와 매니페스트는
-[agentgateway-study](../../agentgateway-study/)에 있다(`harness/cfp_0928.sh`, `harness/kmcp_probe.py`,
+[agentgateway-study](../agentgateway-study/)에 있다(`harness/cfp_0928.sh`, `harness/kmcp_probe.py`,
 `harness/sdk_reject_probe.py`, `k8s/kmcp/`). 회차별 기록은 공개하지 않으며 판정은 위 표에 모두 있다.
 
 ## 한계
@@ -453,7 +453,7 @@ python3 harness/readout.py runs/campaign-<태그>  # 판독
 
 ## 관련 자료
 
-- [agentgateway-study](../../agentgateway-study/): 같은 재단의 다른 MCP 게이트웨이.
+- [agentgateway-study](../agentgateway-study/): 같은 재단의 다른 MCP 게이트웨이.
   같은 프레임으로 먼저 측정했다.
 - [mcp-migration](../mcp-migration/): MCP 무상태 전환과 스케일아웃 실측.
 - [mcp-server-benchmark](../mcp-server-benchmark/): K8s용 MCP 서버 6종 정량 비교.

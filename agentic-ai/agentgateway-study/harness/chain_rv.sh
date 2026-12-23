@@ -7,11 +7,11 @@
 set -uo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STUDY="$(cd "$DIR/.." && pwd)"
-REPO="$(cd "$STUDY/.." && pwd)"
+REPO="$(cd "$STUDY/../.." && pwd)"
 A2A="$REPO/agentic-ai/a2a-study"
 PY="$HOME/.venvs/mcpbench/bin/python"
 log() { echo "[chain $(date '+%m-%d %H:%M')] $*"; }
-push() { ( cd "$REPO" && git add agentgateway-study/runs agentic-ai/a2a-study/runs >/dev/null 2>&1 \
+push() { ( cd "$REPO" && git add agentic-ai/agentgateway-study/runs agentic-ai/a2a-study/runs >/dev/null 2>&1 \
   && git commit -q -m "rv 체인: $1" >/dev/null 2>&1 \
   && git pull --rebase --autostash -q origin main >/dev/null 2>&1 \
   && git push -q origin main >/dev/null 2>&1 ) || true; }

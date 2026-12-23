@@ -10,7 +10,7 @@ set -uo pipefail
 
 OUT="$1"; CTX="mcp-migration"; NS="mcp-pilot"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-MCPSTUDY="$(cd "$DIR/../../agentic-ai/mcp-migration/studies/stateless-scaleout" && pwd)"
+MCPSTUDY="$(cd "$DIR/../../mcp-migration/studies/stateless-scaleout" && pwd)"
 GWDIR="$MCPSTUDY/k8s/agentgateway"
 mkdir -p "$OUT"
 log() { echo "[$(date '+%m-%d %H:%M')] $*"; }

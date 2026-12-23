@@ -9,12 +9,12 @@ verified behavior: what CEL authorization policies block, what they silently
 block by mistake, how far trace context travels, what putting the gateway
 in the path costs, and what argument-level control actually takes when the
 policy path cannot do it. It applies the "declared versus enforced" frame from
-[gateway-PoC](../cloud-native/gateway-poc) to an MCP gateway.
+[gateway-PoC](../../cloud-native/gateway-poc) to an MCP gateway.
 
 agentgateway is an Agentic AI Foundation (AAIF) project at the Linux
 Foundation. The target is agentgateway v1.5.0 in Kubernetes mode on
 Kubernetes v1.37.0, with the new-spec (2026-07-28) MCP server built in
-[mcp-migration](../agentic-ai/mcp-migration) as the backend. This is a re-measurement
+[mcp-migration](../mcp-migration) as the backend. This is a re-measurement
 (2026-09-02) of the original v1.4.1 round (2026-08-18, preserved on the
 `agentgateway-study/v1.4.1` branch): every deterministic finding reproduced
 unchanged, and the latency tables were replaced with the new stack's numbers.
@@ -765,7 +765,7 @@ produce your own. Prerequisites for the v1.5.0 round are the cluster in
 `test-cluster/` (Kubernetes v1.37.0, VirtualBox) with the new-spec server
 deployed by `harness/deploy_backends.sh`; the gateway is installed and
 removed by `harness/install_agw.sh` and `harness/uninstall_agw.sh`. The
-v1.4.1 round used the [mcp-migration](../agentic-ai/mcp-migration) cluster and its
+v1.4.1 round used the [mcp-migration](../mcp-migration) cluster and its
 scripts under `studies/stateless-scaleout/k8s/agentgateway/`.
 
 ## Related

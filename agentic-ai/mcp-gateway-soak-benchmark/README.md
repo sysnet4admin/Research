@@ -244,5 +244,5 @@ python harness/restart_load.py sum --out restart.jsonl --fault-at $FAULT
 ## Related
 
 - [agent-router-study](../agent-router-study/README.md): authorization behavior, passthrough cost, and session ID decryption cost of Agent Router
-- [agentgateway-study](../../agentgateway-study/README.md): authorization and observability in agentgateway
+- [agentgateway-study](../agentgateway-study/README.md): authorization and observability in agentgateway
 - [mcp-migration](../mcp-migration/README.md): measurements of the move to the stateless MCP 2026-07-28 protocol

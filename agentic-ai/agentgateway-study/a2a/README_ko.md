@@ -6,7 +6,7 @@
 
 [agentgateway](https://agentgateway.dev)를 A2A(Agent2Agent protocol) 백엔드
 앞에 뒀을 때, 문서에 적힌 것과 실제로 강제되고 관측되는 것의 거리를
-실측한다. [Gateway API 구현체 비교](../../cloud-native/gateway-poc/)와
+실측한다. [Gateway API 구현체 비교](../../../cloud-native/gateway-poc/)와
 [agentgateway의 MCP 표면](../README_ko.md)에 이은 같은 질문의
 세 번째 적용이다. 선언된 기능과 강제되는 기능은 다르다.
 
@@ -227,7 +227,7 @@ v1.5.0(Kubernetes v1.37.0, 새 클러스터, 2026-09-02~03)에서 다시 측정�
 측정은 `aaif-benchmark` 클러스터(Kubernetes v1.37.0,
 `../test-cluster/`로 구축)와
 `../harness/`의 게이트웨이 설치 스크립트를 썼다.
-v1.4.1 회차는 [mcp-migration](../../agentic-ai/mcp-migration/) 클러스터였다. A2A
+v1.4.1 회차는 [mcp-migration](../../mcp-migration/) 클러스터였다. A2A
 고유분은 이 저장소에 있다.
 
 - `k8s/server.py`: 최소 A2A 에코 에이전트(표준 라이브러리만. `CARD_FORMAT`

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 두 노드 공통(2026-10-13). agentgateway-study/test-cluster/k8s_env_build.sh 를 이 클러스터 주소로 옮긴 것.
+# 두 노드 공통(2026-10-13). agentic-ai/agentgateway-study/test-cluster/k8s_env_build.sh 를 이 클러스터 주소로 옮긴 것.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 swapoff -a; sed -i.bak -r 's/(.+swap.+)/#\1/' /etc/fstab

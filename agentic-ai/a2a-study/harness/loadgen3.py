@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """세 구현 부하 생성기 (a2a-study 축 3).
 
-agentgateway-study/a2a/harness/loadgen_a2a.py의 최소 델타 사본이다. 스케줄러(열린
+agentic-ai/agentgateway-study/a2a/harness/loadgen_a2a.py의 최소 델타 사본이다. 스케줄러(열린
 루프, shed 계수), 연결 모드, 재연결 계수 몽키패치, 통계와 JSON 출력은 그대로 두고
 요청 구성과 성공 판정만 --arm으로 갈랐다. 세 구현의 계측 방식이 같아야 구현 사이 비교가
 서므로 한 파일에 둔다.

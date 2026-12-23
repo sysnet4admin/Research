@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 컨트롤 플레인(2026-10-13). 측정 대상이 아니라 apt 의 containerd.io 를 쓴다. agentgateway-study/test-cluster 와 같은 Calico.
+# 컨트롤 플레인(2026-10-13). 측정 대상이 아니라 apt 의 containerd.io 를 쓴다. agentic-ai/agentgateway-study/test-cluster 와 같은 Calico.
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
 curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc

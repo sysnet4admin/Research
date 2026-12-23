@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""snapshotter-benchmark 결과 그림(2026-12-03). agentgateway-study/harness/chart.py 의 형식(흰 바탕, Helvetica, SVG 직접 작성)을 따른다.
+"""snapshotter-benchmark 결과 그림(2026-12-03). agentic-ai/agentgateway-study/harness/chart.py 의 형식(흰 바탕, Helvetica, SVG 직접 작성)을 따른다.
 
 값은 README_ko.md 의 표에서 읽는다. 손으로 옮기지 않으므로 README 표를 고치면 그림도 다시 만들면 된다.
 tradeoff 의 4차 항목(언팩, 디스크, 읽기, import, 삭제)은 원자료 runs/focus4-1026 이 있으면 셀 JSON 의 중앙값으로 차이를 계산한다.

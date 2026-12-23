@@ -14,7 +14,7 @@ set -uo pipefail
 BASE="$1"; CTX="mcp-migration"; NS="mcp-pilot"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STUDY="$(cd "$DIR/.." && pwd)"
-REPO="$(cd "$STUDY/.." && pwd)"
+REPO="$(cd "$STUDY/../.." && pwd)"
 MCPSTUDY="$(cd "$REPO/agentic-ai/mcp-migration/studies/stateless-scaleout" && pwd)"
 GWDIR="$MCPSTUDY/k8s/agentgateway"
 GRDIR="$STUDY/k8s/guardrail"
@@ -34,7 +34,7 @@ log() { echo "[$(date '+%m-%d %H:%M')] $*"; }
 note() { echo "$*" >> "$OUT/FINDINGS.md"; }
 
 push_progress() { # push_progress <메시지>
-  ( cd "$REPO" && git add agentgateway-study/runs >/dev/null 2>&1 \
+  ( cd "$REPO" && git add agentic-ai/agentgateway-study/runs >/dev/null 2>&1 \
     && git commit -q -m "주말 무인 측정: $1" >/dev/null 2>&1 \
     && git pull --rebase -q origin main >/dev/null 2>&1 \
     && git push -q origin main >/dev/null 2>&1 ) || true

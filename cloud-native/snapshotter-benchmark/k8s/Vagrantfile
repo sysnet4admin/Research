@@ -1,5 +1,5 @@
 # -*- mode: ruby -*-
-# snapshotter-benchmark(2026-10-20 erofs-benchmark 에서 이름 변경. VM 과 VirtualBox 그룹 이름은 그대로) 쿠버네티스 경로 클러스터 erofs-k8s (2026-10-13, 호스트 M4). 루트 CLAUDE.md IP 배정 표 참조.
+# snapshotter-benchmark(2026-10-20 erofs-benchmark 에서 이름 변경. VM 과 VirtualBox 그룹 이름은 그대로) 쿠버네티스 경로 클러스터 erofs-k8s (2026-10-13, 호스트 M4). 루트 AGENTS.md IP 배정 표 참조.
 #   cp-erofs-k8s  192.168.1.156  컨트롤 플레인. containerd.io(apt) + kubeadm 1.37.0, Calico
 #   w1-erofs-k8s  192.168.1.157  측정 워커. ../vm 의 측정 노드와 같은 런타임(HWE 커널 7.0, containerd 2.4.1, erofs-utils 1.9.4)
 #                                작업 디스크 150GB(writethrough)를 /var/lib/containerd 로. 가상 크기가 150GB 라 VDI 가 그 이상 커지지 않는다.

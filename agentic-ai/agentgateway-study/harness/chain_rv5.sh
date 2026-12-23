@@ -5,12 +5,12 @@
 set -uo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STUDY="$(cd "$DIR/.." && pwd)"
-REPO="$(cd "$STUDY/.." && pwd)"
+REPO="$(cd "$STUDY/../.." && pwd)"
 CTX="aaif-benchmark"
 PY="$HOME/.venvs/mcpbench/bin/python"
 CKPT="$STUDY/runs/.rv5-ckpt"
 log() { echo "[chain5 $(date '+%m-%d %H:%M')] $*"; }
-push() { ( cd "$REPO" && git add agentgateway-study/runs >/dev/null 2>&1 \
+push() { ( cd "$REPO" && git add agentic-ai/agentgateway-study/runs >/dev/null 2>&1 \
   && git commit -q -m "rv 체인5: $1" >/dev/null 2>&1 \
   && git pull --rebase --autostash -q origin main >/dev/null 2>&1 \
   && git push -q origin main >/dev/null 2>&1 ) || true; }

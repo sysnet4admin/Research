@@ -12,7 +12,7 @@
 version 과 waiting 은 README 에 쓰지 않는다. 블로그가 README 보다 친절해야 해서
 표와 문장으로만 있던 두 대목을 그림으로 더 그린 것이다.
 
-agentgateway-study/harness/chart.py와 같은 구조다(텍스트 카탈로그 + 함수 하나당
+agentic-ai/agentgateway-study/harness/chart.py와 같은 구조다(텍스트 카탈로그 + 함수 하나당
 그림 하나 + 표준 출력). 수치 그림이 아니라 개념 도식이므로 runs를 읽지 않는다.
 """
 import sys

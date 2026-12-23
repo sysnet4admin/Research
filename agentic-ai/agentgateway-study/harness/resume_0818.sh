@@ -9,7 +9,7 @@ set -uo pipefail
 PY="$1"; OUT="$2"
 CTX="mcp-migration"; NS="mcp-pilot"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-MCPSTUDY="$(cd "$DIR/../../agentic-ai/mcp-migration/studies/stateless-scaleout" && pwd)"
+MCPSTUDY="$(cd "$DIR/../../mcp-migration/studies/stateless-scaleout" && pwd)"
 GWDIR="$MCPSTUDY/k8s/agentgateway"
 LOADGEN="$MCPSTUDY/harness/loadgen.py"
 

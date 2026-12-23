@@ -252,5 +252,5 @@ python harness/restart_load.py sum --out restart.jsonl --fault-at $FAULT
 ## 관련
 
 - [agent-router-study](../agent-router-study/README_ko.md): Agent Router 의 인가 동작, 통과 비용 그리고 세션 ID 복호화 비용
-- [agentgateway-study](../../agentgateway-study/README_ko.md): agentgateway 의 인가와 관측
+- [agentgateway-study](../agentgateway-study/README_ko.md): agentgateway 의 인가와 관측
 - [mcp-migration](../mcp-migration/README_ko.md): MCP 2026-07-28 무상태 전환 실측

@@ -14,7 +14,7 @@ SNAP="pre-0928"
 AGW_NEW="${AGW_NEW:-v1.7.0}"
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 STUDY="$(cd "$DIR/.." && pwd)"
-REPO="$(cd "$STUDY/.." && pwd)"
+REPO="$(cd "$STUDY/../.." && pwd)"
 OUT="$STUDY/$OUT_REL"; mkdir -p "$OUT/cells" "$OUT/acp" "$OUT/home"
 GOOSE="${GOOSE_BIN:-$HOME/.local/goose-1.60.1/goose}"
 ADC="$HOME/.config/gcloud/application_default_credentials.json"
@@ -36,8 +36,8 @@ restore_cluster() {
 }
 commit_results() {
   cd "$REPO" || return
-  git add "agentgateway-study/$OUT_REL" >>"$LOG" 2>&1
-  git commit -q -m "agentgateway-study goose 트레이스 셀 $MODE 결과($OUT_REL)" -- "agentgateway-study/$OUT_REL" >>"$LOG" 2>&1 \
+  git add "agentic-ai/agentgateway-study/$OUT_REL" >>"$LOG" 2>&1
+  git commit -q -m "agentgateway-study goose 트레이스 셀 $MODE 결과($OUT_REL)" -- "agentic-ai/agentgateway-study/$OUT_REL" >>"$LOG" 2>&1 \
     && { env -u GITHUB_TOKEN git pull --rebase --autostash -q >>"$LOG" 2>&1; env -u GITHUB_TOKEN git push -q >>"$LOG" 2>&1; }
   log "결과 커밋 시도 끝"
 }

@@ -3,7 +3,7 @@
 __pycache__/
 *.pyc
 *.pyo
-agentgateway-study/k8s/extproc/extproc-linux-arm64
+agentic-ai/agentgateway-study/k8s/extproc/extproc-linux-arm64
 *.lock
 .campaign.lock
 .pilot*.lock

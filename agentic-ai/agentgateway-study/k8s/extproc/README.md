@@ -8,7 +8,7 @@ agentgateway `traffic.extProc`(requestBodyMode Buffered)로 MCP 본문을 받아
 빌드(클러스터 노드가 VirtualBox ARM64라 linux/arm64 정적 빌드):
 
 ```
-cd agentgateway-study/k8s/extproc
+cd agentic-ai/agentgateway-study/k8s/extproc
 CGO_ENABLED=0 GOOS=linux GOARCH=arm64 go build -ldflags='-s -w' -o extproc-linux-arm64 .
 ```
 
