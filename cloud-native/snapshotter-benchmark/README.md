@@ -35,8 +35,8 @@ I measured the 7 snapshotters included in the official containerd 2.4.1 binary,
 using CUDA, vLLM, and NeMo images (4.9~20.0GB compressed). The measured stages
 are unpack, where the node unpacks and stores the layers after the image is
 downloaded, and the stage after that, where a container reads files in the
-image. I did not measure the stage of fetching images from the registry (lazy
-loading, P2P distribution, baking images into the node image). Which snapshotter
+image. I did not measure methods that shorten the stage of fetching images from
+the registry (lazy loading, P2P distribution, baking images into the node image). Which snapshotter
 suits which node is covered in the [blog post](https://kuberneteslab.dev/en/blog/snapshotter-benchmark/).
 
 The measurement node is 1 VirtualBox VM (arm64, 8 vCPU, 16GB) running on a
@@ -50,15 +50,17 @@ metric. So for each candidate, the table below separates what it does better
 than overlayfs from what it costs in exchange (containerd 2.4.1; images in the
 order CUDA, vLLM, NeMo). On containerd main before the 2.5 release, the erofs
 unpack results changed; the "Preliminary measurement of the next version"
-section covers this separately. Switching away from overlayfs shortened
-unpack by 10\~12% at most (erofs on NeMo), while zstd layers shortened it by
-29\~55% and parallel unpack by 10\~59%; see "zstd layers and parallel unpack".
+section covers this separately. With the default configuration, switching
+only the snapshotter away from overlayfs shortened unpack by 10\~12% at most
+(erofs on NeMo), and by 10\~13% when both sides had parallel unpack (4) enabled.
+By contrast, on the same snapshotter, zstd layers shortened unpack by 29\~55% and
+parallel unpack by 10\~59%; see "zstd layers and parallel unpack".
 
 | Candidate | Better than overlayfs | Cost |
 |---|---|---|
 | erofs | Image deletion 0.17s (overlayfs 10.6s), small-file reads 75\~76% shorter, unpack -4%, -12% (CUDA, NeMo). With the pre-converted cache, pull takes 0.1\~0.44s | vLLM unpack +35%, memory during unpack 0.28~0.54GiB, 2.16GB less kubelet available memory (availableBytes) with 8 pods, no page cache sharing between containers. import torch is +1%, -6%, so the small-file read difference does not show up there |
 | zfs | Disk 34~46% smaller (lz4 compression), image deletion 3.4s, page cache shared between containers | Unpack +2\~11%, ARC (Adaptive Replacement Cache, the zfs memory cache) 6.0\~12.9GiB during unpack (4.3\~4.5GiB with a 4GiB ARC cap), small-file reads 32\~46% longer, import torch +22\~25% |
-| devmapper | Image deletion 0.81s. With a thin-pool (pool below) using 512KiB data blocks, large-file reads 30% shorter (but with 8 pods, 1.87GB less available memory than the 64KiB pool) | Unpack +19\~42%, disk 6\~19% larger, large-file reads 2.6\~2.7x with a 64KiB data block pool (the example value in the containerd docs), small-file reads 53\~57% longer, import torch +34% |
+| devmapper | Image deletion 0.81s. With a thin-pool (pool below) using 512KiB data blocks, large-file reads 30% shorter (but with 8 pods, 1.87GB less available memory than the 64KiB pool) | Unpack +19\~42%, disk 6\~19% larger, large-file reads 2.6\~2.7x with a 64KiB data block pool (the development example value in the containerd docs), small-file reads 53\~57% longer, import torch +34% |
 | blockfile | Image deletion 0.13s | Unpack +8~18%, 4.31GB less kubelet available memory with 8 pods, uses 2x the page cache, kubelet image disk accounting at 2.7x the device capacity |
 | btrfs, native | None | Cannot pull an image with 100 layers (NeMo) |
 
@@ -74,11 +76,11 @@ images are in the order CUDA, vLLM, NeMo.
 | Metric | Result |
 |---|---|
 | Unpack | erofs is -4%, +35%, -12%; devmapper +23%, +19%, +42%; blockfile +18%, +8%, +18%; zfs +2%, +6%, +11%. erofs is slow on vLLM in containerd 2.4.1 because mkfs.erofs 1.9.4 takes a long time to process 70,651 entries packed into a single directory. With the default on main before the 2.5 release (the built-in Go converter), this delay was gone ("Preliminary measurement of the next version" section) |
-| Shortening unpack | The percentages in this row are against the gzip default without parallel unpack, not against overlayfs. Recompressing layers with zstd shortened unpack by 29\~55% on all 5 snapshotters, and parallel unpack (4) shortened it by 10\~59% on overlayfs and erofs. Together they made overlayfs 67\~74% shorter ("zstd layers and parallel unpack") |
+| Shortening unpack | The percentages in this row are against the gzip default without parallel unpack, not against overlayfs, and were measured on a laptop VM with containerd's built-in gzip decompression. Recompressing layers with zstd shortened unpack by 29\~55% on all 5 snapshotters, and parallel unpack (4) shortened it by 10\~59% on overlayfs and erofs. Together they made overlayfs 67\~74% shorter ("zstd layers and parallel unpack") |
 | Memory consumption during unpack | overlayfs, devmapper, and blockfile use 0.04\~0.20GiB, and erofs 0.28\~0.54GiB. zfs grew to 6.0\~12.9GiB as the ARC grew, and was 4.3\~4.5GiB with the ARC capped at 4GiB |
 | Disk | zfs (lz4 compression) is 34\~46% smaller and devmapper 6\~19% larger. erofs and blockfile are the same within 2% |
 | Container start | All are similar at 1.18~1.30s; only blockfile on NeMo is 1.58s (+22%) |
-| Large-file reads (CUDA libraries) | Only devmapper is longer, at 2.6\~2.7x. In the 64KiB data block pool (the example value in the containerd docs), reads are split into block-sized requests, giving about 70,500 requests for the 4.56GB of CUDA. The 512KiB data block pool issues about 9,540, and its reads are 30% shorter than overlayfs. In exchange, with 8 Kubernetes pods, kubelet available memory is 1.87GB lower than with the 64KiB pool. This condition also changes the read_ahead of the dm (device-mapper) device (how much the kernel reads ahead) from 128KiB to 1,024KiB. On the same 512KiB pool with only read_ahead fixed at 128KiB, reads were not distinct from the 64KiB pool (3.58s vs 3.86s), and available memory was also the same as the 64KiB pool (2026-10-28\~29). Conversely, raising only read_ahead on the 64KiB pool to 1,024KiB and 8,192KiB cut reads from 3.80s to 2.09s and 2.31s, but they were still longer than overlayfs on the same night (1.49s). Available memory with 8 pods was 1.80GB and 4.90GB lower than the 64KiB pool, within 0.06GB of the 512KiB pool with the same read_ahead (1.81GB, 4.95GB). At read_ahead 128KiB, reads on the 5 pools from 64KiB\~1,024KiB (64, 128, 256KiB on 2026-10-30; 512, 1,024KiB on 10-29) are within 10% of that night's 64KiB pool. At read_ahead 1,024KiB, the 128KiB pool took 1.44s, the 256KiB pool 1.16s, the 512KiB pool 1.06s, and the 1,024KiB pool 1.14s; raising it to 8,192KiB shortened only the 1,024KiB pool, to 0.82s (2026-10-30). Regardless of block size, available memory with 8 pods was lower than the 64KiB pool by 1.84\~1.92GB at read_ahead 1,024KiB and by 4.93\~4.94GB at 8,192KiB (2026-10-31). Values for the 5 block sizes and the 13 fixed read_ahead conditions are in the "Configuration variants" section, and memory with 8 pods is in the "Failures and measured risks" section |
+| Large-file reads (CUDA libraries) | Only devmapper is longer, at 2.6\~2.7x. In the 64KiB data block pool (the development example value in the containerd docs), reads are split into block-sized requests, giving about 70,500 requests for the 4.56GB of CUDA. The 512KiB data block pool issues about 9,540, and its reads are 30% shorter than overlayfs. In exchange, with 8 Kubernetes pods, kubelet available memory is 1.87GB lower than with the 64KiB pool. This condition also changes the read_ahead of the dm (device-mapper) device (how much the kernel reads ahead) from 128KiB to 1,024KiB. On the same 512KiB pool with only read_ahead fixed at 128KiB, reads were not distinct from the 64KiB pool (3.58s vs 3.86s), and available memory was also the same as the 64KiB pool (2026-10-28\~29). Conversely, raising only read_ahead on the 64KiB pool to 1,024KiB and 8,192KiB cut reads from 3.80s to 2.09s and 2.31s, but they were still longer than overlayfs on the same night (1.49s). Available memory with 8 pods was 1.80GB and 4.90GB lower than the 64KiB pool, within 0.06GB of the 512KiB pool with the same read_ahead (1.81GB, 4.95GB). At read_ahead 128KiB, reads on the 5 pools from 64KiB\~1,024KiB (64, 128, 256KiB on 2026-10-30; 512, 1,024KiB on 10-29) are within 10% of that night's 64KiB pool. At read_ahead 1,024KiB, the 128KiB pool took 1.44s, the 256KiB pool 1.16s, the 512KiB pool 1.06s, and the 1,024KiB pool 1.14s; raising it to 8,192KiB shortened only the 1,024KiB pool, to 0.82s (2026-10-30). Regardless of block size, available memory with 8 pods was lower than the 64KiB pool by 1.84\~1.92GB at read_ahead 1,024KiB and by 4.93\~4.94GB at 8,192KiB (2026-10-31). Values for the 5 block sizes and the 13 fixed read_ahead conditions are in the "Configuration variants" section, and memory with 8 pods is in the "Failures and measured risks" section |
 | Small-file reads (the whole torch package) | erofs is 75\~76% shorter. blockfile split into 2 values depending on the round, and zfs is 32\~46% and devmapper 53\~57% longer |
 | import torch | erofs is +1%, -6%, so the torch read difference did not carry over to import time. devmapper is +34%, zfs +22\~25%, blockfile +5\~6% |
 | Image deletion (NeMo) | overlayfs takes 10.6s, zfs 3.4s, devmapper 0.81s, erofs 0.17s, blockfile 0.13s |
@@ -177,6 +179,10 @@ shorten unpack: containerd's parallel unpack and images whose layers are merged 
   erofs (`max_concurrent_unpacks` 4, gzip and zstd), single-layer zstd images (overlayfs, erofs), and the Go converter of containerd main
   (gzip and zstd, see "Preliminary measurement of the next version"). I ran 5 rounds from 2026-12-04 19:11 to 12-05 12:49, rotating the
   order each round, and all 360 cells succeeded without retries.
+- All values in this section come from 1 VM on a laptop, where the implementation
+  built into containerd decompressed gzip (see "Node and versions"). On a node
+  with igzip or unpigz installed, gzip unpack can be shorter, so switching to
+  zstd may save less than it did here. I did not measure that case.
 - This replaces the preliminary 3-run measurement of overlayfs and erofs from the morning of December 4, and the direction is the same
   (zstd shortened unpack by 46\~51% on overlayfs and 30\~48% on erofs then).
 
@@ -243,7 +249,7 @@ prepares the disks.
 |---|---|---|---|
 | overlayfs | A directory per layer | ext4 | Defaults |
 | erofs | An erofs image file per layer | ext4 | Native conversion (`enable_tar_index = false`), no compression, no pre-converted cache, no integrity, `set_immutable = false` |
-| devmapper | ext4 on a thin device per snapshot | dm thin-pool (64KiB data blocks) | `base_image_size = "64GB"`, pool built with the thin-pool example values in the containerd docs (data block 128 sectors, low water mark 32,768 blocks, `skip_block_zeroing`) |
+| devmapper | ext4 on a thin device per snapshot | dm thin-pool (64KiB data blocks) | `base_image_size = "64GB"`, pool built with the development example values in the containerd docs (data block 128 sectors, low water mark 32,768 blocks) plus `skip_block_zeroing` |
 | blockfile | ext4 on a block file per snapshot, loop mount | xfs (`reflink=1`) | `scratch_file` 64GiB, `fs_type = "ext4"` |
 | zfs | Dataset snapshot | zfs pool | `compression=on` (lz4), default ARC cap (15.5GB) |
 
@@ -297,8 +303,9 @@ The images do not include model weights.
 | Host | MacBook Pro M4 Pro 48GB, built-in SSD, VirtualBox |
 | Measurement node | Ubuntu 24.04.5 arm64, 8 vCPU, 16GB, kernel 7.0.0-38-generic (HWE) |
 | Runtime | containerd 2.4.1 official binary, runc 1.5.2, crictl 1.37.0, erofs-utils 1.9.4, zfs kernel module 2.4.1 (userspace tools 2.2.2) |
+| gzip decompression | The Go implementation built into containerd (klauspost/compress 1.20.0). containerd 2.4.1 looks for igzip, then unpigz, and uses the built-in one when neither is there. The measurement node had neither (checked 2026-10-14 and 2026-12-29) |
 | Kubernetes | 1 control plane, 1 worker (same spec and runtime as the measurement node), kubelet 1.37.0 |
-| amd64 check | GCP n2-standard-8 (8 vCPU, 32GB), kernel 7.0.0-1014-gcp, snapshotter disk pd-ssd |
+| amd64 check | GCP n2-standard-8 (8 vCPU, 32GB), kernel 7.0.0-1014-gcp. Disk: pd-ssd for the page cache and Apptainer checks, pd-balanced for the pulls over a real network |
 
 containerd 2.4.2 (2026-10-13) has no changes to snapshotters or unpack (checked
 against the release notes). 2.4.3 (2026-12-03), released after the measurement,
@@ -855,6 +862,44 @@ measured 3 times in the 2026-10-22 2nd-pass filter.
   conditions also fell into the same classes. For the second container:
   overlayfs 0.000, erofs 1.004, devmapper 1.003\~1.005, blockfile 2.017\~2.018.
 
+#### Page cache sharing with Apptainer (appendix, 2026-10-24)
+
+Apptainer, a container tool used in HPC (High Performance Computing), keeps an
+image in 1 SIF (Singularity Image Format) file and mounts the SquashFS inside it
+to run a container. It is not a containerd snapshotter, but I used the same
+method to check whether 2 containers from the same image share the page cache.
+The check ran on the GCP VM above with Apptainer 1.5.4 and 1 SIF (4.64GB) built
+from the CUDA image. In each of the 3 modes in the table, I read 1.14GB of `.so`
+files 3 times.
+
+| Mode | Settings | First container increase / amount read | Second container increase / amount read | First and second read (s) |
+|---|---|---|---|---|
+| setuid, shared loop device | `allow setuid-mount squashfs = yes`, `shared loop devices = yes` | 1.715 | 0.001 | 6.08\~6.25, 0.62\~0.63 |
+| setuid, separate loop devices | `allow setuid-mount squashfs = yes`, `shared loop devices = no` | 1.715~1.716 | 1.007~1.008 | 6.14\~6.18, 5.29\~5.41 |
+| User namespace (`--userns`, squashfuse) | Both at their defaults (`iflimited`, `no`) | 1.712~1.713 | 1.004~1.005 | 3.51~3.56, 2.81 |
+
+- The second container shared the cache only in the mode with both settings set
+  to `yes`. In the other 2 modes the second container used additional cache equal
+  to the amount read, which puts them in the same class as erofs and devmapper.
+- With only `shared loop devices` set to `yes`, the second container did not share
+  the cache and used additional cache equal to 1.040x the amount read (1 rehearsal
+  run with a small image, 52MB read). The reason is the default of
+  `allow setuid-mount squashfs` (`iflimited`): unless a `limit container` setting
+  or the ECL (Execution Control List) is in use, it is treated as `no`, so setuid
+  mode also mounts through squashfuse and uses no loop device.
+- However, `allow setuid-mount squashfs = yes`, which sharing requires, affects
+  security. The Apptainer configuration file warns that setting it to `yes` while
+  users have write access to the SIF file enables potential attacks on the
+  kernel, and it advises leaving the default.
+- The first container's 1.71\~1.72x increase appears to be the compressed SIF
+  blocks (0.81GB read from the device, 0.71x the amount read) plus the
+  decompressed pages (1x), both kept in the cache. In the 2 modes that do not
+  share, the second container read nothing from the device and filled only new
+  decompressed pages, so its increase was about 1x.
+- This checked the page cache only. I did not compare start time or image build
+  time with containerd. The result comes from 1 SIF on 1 VM, and I did not look
+  into why the first read is shorter with squashfuse than in setuid mode.
+
 ### Kubernetes path
 
 The table below shows values read from the kubelet summary API
@@ -933,7 +978,7 @@ and runs are 5 unless noted otherwise.
 
 | Setting | Baseline | Effect | Cost |
 |---|---|---|---|
-| Pre-converted cache (`layer_content_caches`) | Conversion on the node | pull 0.1~0.44s (3s over a real network on GCP). The node does no download or conversion | Building the cache takes 5~9x the unpack time (CUDA 193s, vLLM 598s, NeMo 975s, 2 runs), cache disk 75GB. Image disk accounting in the "Failures and measured risks" section |
+| Pre-converted cache (`layer_content_caches`) | Conversion on the node | pull 0.1~0.44s (3s over a real network on GCP, see "Pulls over a real network" below). The node does no download or conversion | Building the cache takes 5~9x the unpack time (CUDA 193s, vLLM 598s, NeMo 975s, 2 runs), cache disk 75GB. Image disk accounting in the "Failures and measured risks" section |
 | Compressed cache (lz4hc, zstd) | Uncompressed cache | Cache disk from 75GB to 39GB (lz4hc) | Large-file reads +16\~38%, small-file reads up to +51%, build +4\~11% (1 run). NeMo container creation fails |
 | Compressed blobs (compressed on the node) | No compression | Disk -34~46% | pull +12\~23%, containerd CPU 2.2\~2.8x, large-file reads lz4hc +17\~46%, zstd +59\~86%. NeMo container creation fails |
 | `set_immutable` | Off | Prevents blobs from being deleted or modified | Unpack +2~10% (10 runs). Cannot be used with the pre-converted cache |
@@ -964,6 +1009,42 @@ erofs; table values are unpack time (s).
 
 Most saturated at 4 (8 vCPU node), and erofs on vLLM dropped the least, at -17%.
 
+#### Pulls over a real network (GCP amd64, 2026-10-13)
+
+The measurements above pull images from a registry on the same host, so I also
+pulled the amd64 images on a GCP VM directly from the public registries (Docker
+Hub, nvcr.io). Pull is the `crictl pull` time, download and unpack together, and
+the amount received is 10.6GB for vLLM and 19.5GB for NeMo. Values are medians of
+3 runs in seconds, with the range for the pull.
+
+| Image | Item | overlayfs | erofs | erofs with the pre-converted cache |
+|---|---|---|---|---|
+| vLLM | Pull | 239.9 (237.4~241.9) | 269.0 (267.6~272.6) | 3.3 (3.1~3.3) |
+| vLLM | Container start | 4.23 | 3.57 | 1.54 |
+| vLLM | Large-file read (CUDA libraries) | 10.10 | 10.21 | 10.74 |
+| vLLM | Small-file read (torch directory) | 9.78 | 6.67 | 7.86 |
+| vLLM | import torch | 8.98 | 9.02 | 9.00 |
+| vLLM | Image deletion | 7.04 | 0.36 | 0.26 |
+| NeMo | Pull | 450.2 (443.6~450.4) | 383.8 (380.3~384.2) | 3.1 (3.0~3.1) |
+| NeMo | Container start | 5.76 | 3.92 | 1.70 |
+| NeMo | Large-file read (CUDA libraries) | 8.32 | 8.33 | 8.52 |
+| NeMo | Small-file read (torch directory) | 8.71 | 4.95 | 4.95 |
+| NeMo | import torch | 7.56 | 7.15 | 6.65 |
+| NeMo | Image deletion | 24.23 | 0.47 | 0.36 |
+
+- The erofs pull took 12% longer than overlayfs for vLLM and 15% less for NeMo,
+  the same direction as the unpack measured on the M4.
+- With the pre-converted cache the node receives only the manifest and config
+  (0.15MB or less), so a pull took about 3 seconds. However, the cache was on a
+  disk attached to the VM, and I did not measure storage shared by several nodes.
+- Building the cache took 1,158 seconds for vLLM (cache size 25.1GB) and 2,071
+  seconds for NeMo (46.8GB) in 1 run, about 2x the M4 (598 and 975 seconds).
+- I did not record whether this VM had igzip or unpigz (the setup script installs
+  neither).
+- These are 3 runs on 1 VM. The read and deletion values include the effect of
+  the network disk's (pd-balanced) throughput cap, so I did not compare those
+  values with the other tables.
+
 ## Reading the numbers
 
 - "Distinct" means the round value ranges of 2 conditions do not overlap and the
@@ -976,9 +1057,15 @@ Most saturated at 4 (8 vCPU node), and erofs on vLLM dropped the least, at -17%.
   available memory. kubelet availableBytes, on the other hand, counts part of
   the page cache as working set. That is why the gap between MemAvailable and
   kubelet availableBytes differs by condition.
-- devmapper's 64KiB data block is the thin-pool example value in the containerd
-  docs, so I used it as the base configuration and treated 128~1,024KiB as
-  configuration variants.
+- devmapper's 64KiB data block comes from the development example, one of the 2
+  thin-pool examples in the containerd docs. The docs say that this example,
+  which uses loopback devices, is slow and not recommended for production, and
+  the output of the production example (direct-lvm) shows a 512KiB data block. I
+  kept the 64KiB data block from the development example but built the pool on a
+  block device as the base configuration, and treated 128~1,024KiB as
+  configuration variants. For values closer to a production setup, read the
+  devmapper-bs512 results, which use the same data block size as the production
+  example.
 - Compared with the same 5 conditions and zfs-arc4g measured on a different
   night (2026-10-23), medians for vLLM unpack, disk, start, reads, and deletion
   are mostly within 10%. The ones beyond 10% are blockfile's NeMo torch read
@@ -1013,7 +1100,9 @@ Most saturated at 4 (8 vCPU node), and erofs on vLLM dropped the least, at -17%.
   over a real network.
 - There is no real GPU or inference, and reads were measured only up to import
   torch.
-- The Kubernetes path table and the page cache measurements have 3 runs. The
+- The Kubernetes path table, the page cache measurements, the pulls over a real
+  network, and the Apptainer measurements have 3 runs (the GCP cache build and
+  the Apptainer rehearsal have 1). The
   Kubernetes path was measured 5 more times on 2026-12-05, and the eviction
   demonstration has 1 run on 2026-10-15 and 5 runs on 12-05.
 - In the data block conditions, dm read_ahead changes along with the block. The
@@ -1071,5 +1160,9 @@ Most saturated at 4 (8 vCPU node), and erofs on vLLM dropped the least, at -17%.
 | Runners | `harness/run_focus4.sh` (main rounds, fixed read_ahead conditions), `harness/run_cell7.sh` (1 trace, kmalloc, or extended write cell), `harness/run_focus5.sh` (data block size and write cost), `harness/run_filter2.sh` (2nd-pass filter, page cache sharing), `harness/run_screen.sh` (1st-pass screening) |
 | Kubernetes runners | `harness/run_k8s4.sh` (6 conditions), `harness/run_k8s5.sh` (data block 512KiB), `harness/run_k8s6.sh` (data block size and read_ahead, including the 7th-pass grid) |
 | Analysis tables | `harness/readout_focus3.py`, `harness/readout_k8s.py` |
-| GCP | `gcp/run_gcp_snapbench.sh` |
+| Phase 1 | `harness/run_window.sh` (parallel unpack and `set_immutable`), `harness/run_cache.sh` (pre-converted cache, fs-verity, dm-verity), `harness/erofs-cell.sh`, `harness/erofs-pullcell.sh`, `harness/cache-build.sh` (cells) |
+| zstd layers and parallel unpack | `harness/run_wide.sh` (runner), `harness/snap4-mode.sh`, `harness/snap4-pullcell.sh` (cells), `harness/zstd_convert.py`, `harness/flat_zst.sh` (image conversion), `harness/readout_wide.py` (analysis table) |
+| Memory limits and eviction demonstration | `harness/run_memimpact.sh` (memory limits 3 runs, eviction 1 run), `harness/run_evict5.sh` (eviction 5 runs) |
+| btrfs diagnosis | `harness/btrfs-diag.sh` |
+| GCP | `gcp/run_gcp_snapbench.sh`, `gcp/vm_pc.sh` (page cache), `gcp/apptainer-pc.sh` (Apptainer), `gcp/run_gcp.sh` (pulls over a real network) |
 | Preliminary measurement of the next version | `harness/run_ctrdmain.sh` (runner), `harness/snap3-mode.sh`, `harness/snap3-pullcell.sh` (cells), `harness/readout_ctrdmain.py` (analysis table), `harness/go-erofs-dirscale/` (standalone converter test) |

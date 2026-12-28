@@ -19,7 +19,7 @@ containerd가 아니라 containers/storage라는 별도의 저장 계층을 사�
 
 측정은 containerd 2.4.1 공식 바이너리에 들어 있는 스냅샷터 7종을 대상으로 CUDA, vLLM 그리고 NeMo 이미지(압축 4.9~20.0GB)를 사용해 진행했습니다.
 측정한 구간은 이미지를 받은 뒤 노드에서 레이어를 풀어 저장하는 언팩(unpack)과 그 뒤에 컨테이너가 이미지 안의 파일을 읽는 구간입니다. 레지스트리에서
-이미지를 받아 오는 구간(지연 로딩(lazy loading), P2P 배포, 노드 이미지에 미리 굽기)은 측정하지 않았고 어떤 노드에 어느 스냅샷터가 맞는지에 대한
+이미지를 받아 오는 구간을 줄이는 방법(지연 로딩(lazy loading), P2P 배포, 노드 이미지에 미리 굽기)은 측정하지 않았고 어떤 노드에 어느 스냅샷터가 맞는지에 대한
 판단은 [블로그](https://kuberneteslab.dev/ko/blog/snapshotter-benchmark/)에서 다룹니다.
 
 측정 노드는 MacBook Pro M4 Pro 48GB에서 실행한 VirtualBox VM(arm64, 8 vCPU, 16GB) 1대입니다. 표의 값은 따로 적지 않았다면 2026-10-26~27
@@ -30,14 +30,14 @@ containerd가 아니라 containers/storage라는 별도의 저장 계층을 사�
 결론부터 말씀드리면 모든 항목에서 overlayfs보다 나은 스냅샷터는 없었습니다. 그래서 후보마다 overlayfs보다 나은 항목과 그 대신 드는 비용을
 나누어 정리했습니다(containerd 2.4.1 기준, 이미지 순서는 CUDA, vLLM, NeMo).
 그리고 containerd 2.5 출시 전 main에서는 erofs의 언팩 결과가 달라졌는데, 이 내용은 "다음 버전 예비 측정" 절에서 따로 다룹니다.
-스냅샷터를 overlayfs에서 바꿔 언팩이 줄어든 폭은 가장 큰 경우가 10\~12%(erofs의 NeMo)였고 레이어를 zstd로 압축하면 29\~55%, 병렬 언팩을 활성화하면
-10\~59% 줄었습니다. 이 내용은 "zstd 레이어와 병렬 언팩" 절에 정리했습니다.
+기본 설정으로 두고 스냅샷터만 overlayfs에서 다른 것으로 바꿨을 때 언팩이 줄어든 폭은 가장 큰 경우가 10\~12%(erofs의 NeMo)였고 양쪽 모두 병렬 언팩(4)을 활성화해도
+10\~13%였습니다. 반면 스냅샷터를 그대로 두고 레이어를 zstd로 압축하면 언팩이 29\~55%, 병렬 언팩을 활성화하면 10\~59% 줄었습니다. 이 내용은 "zstd 레이어와 병렬 언팩" 절에 정리했습니다.
 
 | 후보 | overlayfs보다 나은 것 | 드는 비용 |
 |---|---|---|
 | erofs | 이미지 삭제 0.17초(overlayfs 10.6초), 작은 파일 읽기 75\~76% 짧음, 언팩 -4%, -12%(CUDA, NeMo). 사전 변환 캐시를 사용하면 pull 0.1\~0.44초 | vLLM 언팩 +35%, 언팩 중 메모리 0.28~0.54GiB, 파드 8개에서 kubelet 기준 남은 메모리 2.16GB 적음, 컨테이너끼리 페이지 캐시를 공유하지 않음. import torch는 +1%, -6%로 작은 파일 읽기의 차이가 나타나지 않음 |
 | zfs | 디스크 34~46% 작음(lz4 압축), 이미지 삭제 3.4초, 컨테이너끼리 페이지 캐시 공유 | 언팩 +2\~11%, 언팩 중 ARC(Adaptive Replacement Cache, zfs의 메모리 캐시) 6.0\~12.9GiB(ARC 상한 4GiB에서 4.3\~4.5GiB), 작은 파일 읽기 32\~46% 김, import torch +22\~25% |
-| devmapper | 이미지 삭제 0.81초. 데이터 블록 512KiB인 thin-pool(이하 풀)이면 큰 파일 읽기 30% 짧음(대신 파드 8개에서 남은 메모리가 64KiB 풀보다 1.87GB 적음) | 언팩 +19\~42%, 디스크 6\~19% 큼, 데이터 블록 64KiB 풀(containerd 문서 예시 값)이면 큰 파일 읽기 2.6\~2.7배, 작은 파일 읽기 53\~57% 김, import torch +34% |
+| devmapper | 이미지 삭제 0.81초. 데이터 블록 512KiB인 thin-pool(이하 풀)이면 큰 파일 읽기 30% 짧음(대신 파드 8개에서 남은 메모리가 64KiB 풀보다 1.87GB 적음) | 언팩 +19\~42%, 디스크 6\~19% 큼, 데이터 블록 64KiB 풀(containerd 문서의 개발용 예시 값)이면 큰 파일 읽기 2.6\~2.7배, 작은 파일 읽기 53\~57% 김, import torch +34% |
 | blockfile | 이미지 삭제 0.13초 | 언팩 +8~18%, 파드 8개에서 kubelet 기준 남은 메모리 4.31GB 적음, 페이지 캐시를 2배 사용, kubelet 이미지 디스크 집계가 장치 용량의 2.7배 |
 | btrfs, native | 없음 | 레이어가 100개인 이미지(NeMo)를 받지 못함 |
 
@@ -52,11 +52,11 @@ containerd가 아니라 containers/storage라는 별도의 저장 계층을 사�
 | 항목 | 결과 |
 |---|---|
 | 언팩 | erofs -4%, +35%, -12%, devmapper +23%, +19%, +42%, blockfile +18%, +8%, +18%, zfs +2%, +6%, +11%입니다. containerd 2.4.1에서 vLLM의 erofs가 느린 이유는 mkfs.erofs 1.9.4가 한 디렉터리에 몰린 항목 70,651개를 처리하는 데 시간이 오래 걸리기 때문입니다. 2.5 출시 전 main의 기본값(내장 Go 변환기)에서는 이 지연이 없었습니다("다음 버전 예비 측정" 절) |
-| 언팩 시간 줄이기 | 이 행의 %는 overlayfs 대비가 아니라 gzip과 병렬 언팩 없는 기본 대비입니다. 레이어를 zstd로 다시 압축하면 스냅샷터 5종 모두 언팩이 29\~55% 짧아졌고 병렬 언팩(4)은 overlayfs와 erofs에서 10\~59% 짧아졌습니다. 둘을 함께 사용하면 overlayfs는 67\~74% 짧았습니다("zstd 레이어와 병렬 언팩" 절) |
+| 언팩 시간 줄이기 | 이 행의 %는 overlayfs 대비가 아니라 gzip과 병렬 언팩 없는 기본 대비이고 노트북 VM에서 containerd에 내장된 gzip 해제로 측정했습니다. 레이어를 zstd로 다시 압축하면 스냅샷터 5종 모두 언팩이 29\~55% 짧아졌고 병렬 언팩(4)은 overlayfs와 erofs에서 10\~59% 짧아졌습니다. 둘을 함께 사용하면 overlayfs는 67\~74% 짧았습니다("zstd 레이어와 병렬 언팩" 절) |
 | 언팩 중 메모리 소비 | overlayfs, devmapper, blockfile은 0.04\~0.20GiB이고 erofs는 0.28\~0.54GiB입니다. zfs는 ARC가 커지면서 6.0\~12.9GiB까지 늘었고 ARC 상한을 4GiB로 두면 4.3\~4.5GiB였습니다 |
 | 디스크 | zfs(lz4 압축)가 34\~46% 작고 devmapper가 6\~19% 큽니다. erofs와 blockfile은 2% 안에서 같습니다 |
 | 컨테이너 시작 | 1.18~1.30초로 비슷하고 blockfile의 NeMo만 1.58초(+22%)입니다 |
-| 큰 파일 읽기(CUDA 라이브러리) | devmapper만 2.6\~2.7배 깁니다. 데이터 블록 64KiB(containerd 문서 예시 값) 풀은 읽기 요청이 블록 단위로 나뉘어 CUDA 4.56GB에 약 70,500번의 요청이 발생합니다. 데이터 블록 512KiB 풀은 약 9,540번이고 읽기가 overlayfs보다 30% 짧습니다. 대신 쿠버네티스 파드 8개에서 kubelet 기준 남은 메모리가 64KiB 풀보다 1.87GB 적습니다. 이 조건은 dm(device-mapper) 장치의 read_ahead(커널이 미리 읽어 두는 크기)도 128KiB에서 1,024KiB로 함께 바뀝니다. 같은 512KiB 풀에서 read_ahead만 128KiB로 고정하면 읽기가 64KiB 풀과 구분되지 않고(3.58초 대 3.86초) 남은 메모리도 64KiB 풀과 같았습니다(2026-10-28\~29). 반대로 64KiB 풀에서 read_ahead만 1,024KiB, 8,192KiB로 키우면 읽기가 3.80초에서 2.09초, 2.31초로 줄지만 같은 밤 overlayfs(1.49초)보다 길었습니다. 그리고 파드 8개의 남은 메모리는 64KiB 풀보다 1.80GB, 4.90GB 적었고 이 값은 read_ahead가 같은 512KiB 풀(1.81GB, 4.95GB)과 0.06GB 안이었습니다. read_ahead 128KiB에서는 64KiB\~1,024KiB 5개 풀(64, 128, 256KiB는 2026-10-30, 512, 1,024KiB는 10-29)의 읽기가 각 밤의 64KiB 풀과 10% 안입니다. read_ahead 1,024KiB에서는 128KiB 풀 1.44초, 256KiB 풀 1.16초, 512KiB 풀 1.06초, 1,024KiB 풀 1.14초이고 8,192KiB로 키우면 1,024KiB 풀만 0.82초로 짧아졌습니다(2026-10-30). 파드 8개의 남은 메모리는 블록 크기와 관계없이 64KiB 풀보다 read_ahead 1,024KiB에서 1.84\~1.92GB, 8,192KiB에서 4.93\~4.94GB 적었습니다(2026-10-31). 블록 크기 5가지와 read_ahead 고정 조건 13개의 값은 "설정 변형" 절에, 파드 8개의 메모리는 "실패와 측정된 위험" 절에 있습니다 |
+| 큰 파일 읽기(CUDA 라이브러리) | devmapper만 2.6\~2.7배 깁니다. 데이터 블록 64KiB(containerd 문서의 개발용 예시 값) 풀은 읽기 요청이 블록 단위로 나뉘어 CUDA 4.56GB에 약 70,500번의 요청이 발생합니다. 데이터 블록 512KiB 풀은 약 9,540번이고 읽기가 overlayfs보다 30% 짧습니다. 대신 쿠버네티스 파드 8개에서 kubelet 기준 남은 메모리가 64KiB 풀보다 1.87GB 적습니다. 이 조건은 dm(device-mapper) 장치의 read_ahead(커널이 미리 읽어 두는 크기)도 128KiB에서 1,024KiB로 함께 바뀝니다. 같은 512KiB 풀에서 read_ahead만 128KiB로 고정하면 읽기가 64KiB 풀과 구분되지 않고(3.58초 대 3.86초) 남은 메모리도 64KiB 풀과 같았습니다(2026-10-28\~29). 반대로 64KiB 풀에서 read_ahead만 1,024KiB, 8,192KiB로 키우면 읽기가 3.80초에서 2.09초, 2.31초로 줄지만 같은 밤 overlayfs(1.49초)보다 길었습니다. 그리고 파드 8개의 남은 메모리는 64KiB 풀보다 1.80GB, 4.90GB 적었고 이 값은 read_ahead가 같은 512KiB 풀(1.81GB, 4.95GB)과 0.06GB 안이었습니다. read_ahead 128KiB에서는 64KiB\~1,024KiB 5개 풀(64, 128, 256KiB는 2026-10-30, 512, 1,024KiB는 10-29)의 읽기가 각 밤의 64KiB 풀과 10% 안입니다. read_ahead 1,024KiB에서는 128KiB 풀 1.44초, 256KiB 풀 1.16초, 512KiB 풀 1.06초, 1,024KiB 풀 1.14초이고 8,192KiB로 키우면 1,024KiB 풀만 0.82초로 짧아졌습니다(2026-10-30). 파드 8개의 남은 메모리는 블록 크기와 관계없이 64KiB 풀보다 read_ahead 1,024KiB에서 1.84\~1.92GB, 8,192KiB에서 4.93\~4.94GB 적었습니다(2026-10-31). 블록 크기 5가지와 read_ahead 고정 조건 13개의 값은 "설정 변형" 절에, 파드 8개의 메모리는 "실패와 측정된 위험" 절에 있습니다 |
 | 작은 파일 읽기(torch 패키지 전체) | erofs가 75\~76% 짧습니다. blockfile은 회차에 따라 2개 값으로 나뉘었고 zfs는 32\~46%, devmapper는 53\~57% 깁니다 |
 | import torch | erofs는 +1%, -6%로 torch 읽기의 차이가 import 시간으로 이어지지 않았습니다. devmapper +34%, zfs +22\~25%, blockfile +5\~6%입니다 |
 | 이미지 삭제(NeMo) | overlayfs 10.6초, zfs 3.4초, devmapper 0.81초, erofs 0.17초, blockfile 0.13초입니다 |
@@ -134,6 +134,8 @@ erofs가 수 GB에 이르는 큰 레이어를 풀어 저장하는 효율이 좋�
 - 조건은 스냅샷터 5종(overlayfs, erofs, devmapper, blockfile, zfs)의 gzip과 zstd, overlayfs와 erofs의 병렬 언팩(`max_concurrent_unpacks` 4, gzip과 zstd),
   레이어 1개로 합친 zstd 이미지(overlayfs, erofs) 그리고 containerd main의 Go 변환기(gzip과 zstd, "다음 버전 예비 측정" 절)로 18개입니다. 2026-12-04 19:11부터
   12-05 12:49까지 회차마다 순서를 돌려 5회 측정했고 360셀이 모두 재시도 없이 성공했습니다.
+- 이 절의 값은 모두 노트북의 VM 1대에서 측정했고 gzip은 containerd에 내장된 구현이 풀었습니다("노드와 버전" 절). igzip이나 unpigz가 설치된 노드에서는 gzip 언팩이 더 짧을 수 있어서 zstd로
+  바꿔 줄어드는 폭이 여기보다 작을 수 있습니다. 이 경우는 측정하지 않았습니다.
 - 12월 4일 오전에 overlayfs와 erofs만 3회 측정한 예비 결과는 이 측정으로 바꿨습니다. 그때의 결과(zstd에서 언팩이 overlayfs 46\~51%, erofs 30\~48% 짧음)와
   같은 방향이었습니다.
 
@@ -194,7 +196,7 @@ erofs가 수 GB에 이르는 큰 레이어를 풀어 저장하는 효율이 좋�
 |---|---|---|---|
 | overlayfs | 레이어마다 디렉터리 | ext4 | 기본값 |
 | erofs | 레이어마다 erofs 이미지 파일 | ext4 | 네이티브 변환(`enable_tar_index = false`), 압축 없음, 사전 변환 캐시 없음, 무결성 없음, `set_immutable = false` |
-| devmapper | 스냅샷마다 thin 장치 위 ext4 | dm thin-pool(데이터 블록 64KiB) | `base_image_size = "64GB"`, containerd 문서의 thin-pool 예시 값(데이터 블록 128섹터, low water mark 32,768블록, `skip_block_zeroing`)으로 만든 풀 |
+| devmapper | 스냅샷마다 thin 장치 위 ext4 | dm thin-pool(데이터 블록 64KiB) | `base_image_size = "64GB"`, containerd 문서의 개발용 thin-pool 예시 값(데이터 블록 128섹터, low water mark 32,768블록)에 `skip_block_zeroing`을 더해 만든 풀 |
 | blockfile | 스냅샷마다 블록 파일 위 ext4, loop 마운트 | xfs(`reflink=1`) | `scratch_file` 64GiB, `fs_type = "ext4"` |
 | zfs | 데이터셋 스냅샷 | zfs 풀 | `compression=on`(lz4), ARC 상한 기본값(15.5GB) |
 
@@ -242,8 +244,9 @@ overlaybd)는 측정하지 않았습니다.
 | 호스트 | MacBook Pro M4 Pro 48GB, 내장 SSD, VirtualBox |
 | 측정 노드 | Ubuntu 24.04.5 arm64, 8 vCPU, 16GB, 커널 7.0.0-38-generic(HWE) |
 | 런타임 | containerd 2.4.1 공식 바이너리, runc 1.5.2, crictl 1.37.0, erofs-utils 1.9.4, zfs 커널 모듈 2.4.1(사용자 도구 2.2.2) |
+| gzip 해제 | containerd에 내장된 Go 구현(klauspost/compress 1.20.0). containerd 2.4.1은 igzip, unpigz 순서로 찾고 둘 다 없으면 내장 구현을 사용하는데 측정 노드에는 둘 다 없었습니다(2026-10-14와 2026-12-29 확인) |
 | 쿠버네티스 | 컨트롤 플레인 1대, 워커 1대(측정 노드와 같은 사양과 런타임), kubelet 1.37.0 |
-| amd64 확인 | GCP n2-standard-8(8 vCPU, 32GB), 커널 7.0.0-1014-gcp, 스냅샷터 디스크 pd-ssd |
+| amd64 확인 | GCP n2-standard-8(8 vCPU, 32GB), 커널 7.0.0-1014-gcp, 디스크는 페이지 캐시와 Apptainer 확인에 pd-ssd, 실제 네트워크 pull에 pd-balanced |
 
 containerd 2.4.2(2026-10-13)는 스냅샷터와 언팩에 바뀐 것이 없습니다(릴리스 노트 확인). 측정 뒤에 나온 2.4.3(2026-12-03)에는 언팩 중 pull이 진행 없음으로
 취소되던 문제의 수정(#14618, "실패와 측정된 위험" 절의 "CRI가 pull을 취소함")과 erofs의 `fsync_on_commit` 옵션(#14366, 기본값은 비활성화)이 들어 있습니다.
@@ -639,6 +642,30 @@ exec` 1번으로 (b)와 같은 페이지 1,000개에 `dd bs=4096 conv=notrunc,fd
 - 2026-10-24 GCP amd64(커널 7.0.0-1014-gcp, pd-ssd, 3회)에서도 4개 조건이 같은 분류에 들었습니다. 두 번째 컨테이너는 overlayfs 0.000, erofs 1.004,
   devmapper 1.003\~1.005, blockfile 2.017\~2.018입니다.
 
+#### Apptainer의 페이지 캐시 공유 확인 (부록, 2026-10-24)
+
+HPC(High Performance Computing, 고성능 컴퓨팅) 환경에서 사용하는 컨테이너 도구인 Apptainer는 이미지를 SIF(Singularity Image Format) 파일 1개로 보관하고 그 안의 SquashFS를
+마운트해서 컨테이너를 실행합니다. containerd 스냅샷터는 아니지만 같은 이미지로 컨테이너 2개를 실행할 때 페이지 캐시를 공유하는지 위와 같은 방법으로 확인했습니다. 위의 GCP VM에서
+Apptainer 1.5.4와 CUDA 이미지로 만든 SIF 1개(4.64GB)를 사용했고 `.so` 파일 1.14GB를 아래 표의 3개 모드에서 각각 3회 읽었습니다.
+
+| 모드 | 설정 | 첫 컨테이너 증가 / 읽은 양 | 두 번째 컨테이너 증가 / 읽은 양 | 첫 번째와 두 번째 읽기(초) |
+|---|---|---|---|---|
+| setuid, loop 장치 공유 | `allow setuid-mount squashfs = yes`, `shared loop devices = yes` | 1.715 | 0.001 | 6.08\~6.25, 0.62\~0.63 |
+| setuid, loop 장치를 따로 사용 | `allow setuid-mount squashfs = yes`, `shared loop devices = no` | 1.715~1.716 | 1.007~1.008 | 6.14\~6.18, 5.29\~5.41 |
+| 사용자 네임스페이스(`--userns`, squashfuse) | 둘 다 기본값(`iflimited`, `no`) | 1.712~1.713 | 1.004~1.005 | 3.51~3.56, 2.81 |
+
+- 두 번째 컨테이너가 캐시를 공유한 것은 설정 2개를 모두 `yes`로 바꾼 모드뿐입니다. 나머지 2개 모드에서는 두 번째 컨테이너가 읽은 양만큼 캐시를 더 사용해서 erofs, devmapper와
+  같은 분류에 들었습니다.
+- `shared loop devices`만 `yes`로 바꾸면 두 번째 컨테이너가 캐시를 공유하지 않고 읽은 양의 1.040배만큼 더 사용했습니다(작은 이미지로 한 예행 측정 1회, 읽은 양 52MB).
+  `allow setuid-mount squashfs`의 기본값(`iflimited`)은 `limit container` 설정이나 ECL(Execution Control List)을 사용하지 않으면 `no`와 같아서 setuid 모드에서도 loop 장치가 아니라
+  squashfuse로 마운트하기 때문입니다.
+- 다만 캐시를 공유하는 데 필요한 `allow setuid-mount squashfs = yes`는 보안에 영향을 주는 설정입니다. Apptainer의 설정 파일에는 사용자에게 SIF 파일의 쓰기 권한이 있는 환경에서 이
+  값을 `yes`로 두면 커널이 공격받을 수 있다는 경고와 기본값을 권장한다는 설명이 적혀 있습니다.
+- 첫 컨테이너의 증가가 1.71\~1.72배인 것은 압축된 SIF 블록(장치에서 읽은 0.81GB, 읽은 양의 0.71배)과 압축을 푼 페이지(1배)가 캐시에 함께 남기 때문으로 보입니다. 이와 달리 공유하지
+  않는 2개 모드의 두 번째 컨테이너는 장치에서 다시 읽지 않고 압축을 푼 페이지만 새로 채웠기 때문에 증가가 약 1배였습니다.
+- 페이지 캐시만 확인했고 시작 시간이나 이미지를 만드는 시간은 containerd와 비교하지 않았습니다. SIF 1개와 VM 1대로 얻은 결과이고 squashfuse를 사용한 모드의 첫 읽기가 setuid 모드보다
+  짧은 이유는 확인하지 않았습니다.
+
 ### 쿠버네티스 경로
 
 아래 표는 같은 vLLM 이미지로 파드 8개를 한 번에 만들고 모두 `import torch`를 마친 뒤 kubelet 요약 API(`/stats/summary`)와 워커 `/proc/meminfo`에서 읽은 값입니다.
@@ -696,7 +723,7 @@ devmapper의 데이터 블록 크기는 2026-10-27에 따로 측정했습니다(
 
 | 설정 | 기준 | 효과 | 비용 |
 |---|---|---|---|
-| 사전 변환 캐시(`layer_content_caches`) | 노드에서 변환 | pull 0.1~0.44초(GCP 실제 네트워크 3초). 노드에서 다운로드와 변환을 하지 않습니다 | 캐시 만들기가 언팩의 5~9배(CUDA 193초, vLLM 598초, NeMo 975초, 2회), 캐시 디스크 75GB. "실패와 측정된 위험" 절의 이미지 디스크 집계 |
+| 사전 변환 캐시(`layer_content_caches`) | 노드에서 변환 | pull 0.1~0.44초(GCP 실제 네트워크 3초, 아래 "실제 네트워크에서 이미지 pull" 절). 노드에서 다운로드와 변환을 하지 않습니다 | 캐시 만들기가 언팩의 5~9배(CUDA 193초, vLLM 598초, NeMo 975초, 2회), 캐시 디스크 75GB. "실패와 측정된 위험" 절의 이미지 디스크 집계 |
 | 압축 캐시(lz4hc, zstd) | 압축 없는 캐시 | 캐시 디스크 75GB에서 39GB(lz4hc) | 큰 파일 읽기 +16\~38%, 작은 파일 읽기 최대 +51%, 만들기 +4\~11%(1회). NeMo 컨테이너 생성 실패 |
 | 압축 블롭(노드에서 압축) | 압축 없음 | 디스크 -34~46% | pull +12\~23%, containerd CPU 2.2\~2.8배, 큰 파일 읽기 lz4hc +17\~46%, zstd +59\~86%. NeMo 컨테이너 생성 실패 |
 | `set_immutable` | 끔 | 블롭을 지우거나 바꾸지 못하게 합니다 | 언팩 +2~10%(10회). 사전 변환 캐시와 함께 사용할 수 없습니다 |
@@ -725,13 +752,42 @@ devmapper의 데이터 블록 크기는 2026-10-27에 따로 측정했습니다(
 
 4에서 대부분 포화했고(8 vCPU 노드) vLLM의 erofs는 -17%로 가장 작게 줄었습니다.
 
+#### 실제 네트워크에서 이미지 pull (GCP amd64, 2026-10-13)
+
+앞의 측정에서는 같은 호스트에 있는 레지스트리에서 이미지를 받았으므로 실제 네트워크의 pull 시간은 GCP VM에서 공개 레지스트리(Docker Hub, nvcr.io)의 amd64 이미지를 pull해 따로
+측정했습니다. pull 시간은 다운로드와 언팩을 합한 `crictl pull` 시간이고 받은 양은 vLLM 10.6GB, NeMo 19.5GB입니다. 표의 값은 3회 중앙값(초)이고 pull에는 범위를 함께 적었습니다.
+
+| 이미지 | 항목 | overlayfs | erofs | erofs와 사전 변환 캐시 |
+|---|---|---|---|---|
+| vLLM | pull | 239.9 (237.4~241.9) | 269.0 (267.6~272.6) | 3.3 (3.1~3.3) |
+| vLLM | 컨테이너 시작 | 4.23 | 3.57 | 1.54 |
+| vLLM | 큰 파일 읽기(CUDA 라이브러리) | 10.10 | 10.21 | 10.74 |
+| vLLM | 작은 파일 읽기(torch 디렉터리) | 9.78 | 6.67 | 7.86 |
+| vLLM | import torch | 8.98 | 9.02 | 9.00 |
+| vLLM | 이미지 삭제 | 7.04 | 0.36 | 0.26 |
+| NeMo | pull | 450.2 (443.6~450.4) | 383.8 (380.3~384.2) | 3.1 (3.0~3.1) |
+| NeMo | 컨테이너 시작 | 5.76 | 3.92 | 1.70 |
+| NeMo | 큰 파일 읽기(CUDA 라이브러리) | 8.32 | 8.33 | 8.52 |
+| NeMo | 작은 파일 읽기(torch 디렉터리) | 8.71 | 4.95 | 4.95 |
+| NeMo | import torch | 7.56 | 7.15 | 6.65 |
+| NeMo | 이미지 삭제 | 24.23 | 0.47 | 0.36 |
+
+- erofs의 pull 시간은 overlayfs보다 vLLM에서 12% 길고 NeMo에서 15% 짧아서 M4에서 측정한 언팩과 방향이 같았습니다.
+- 사전 변환 캐시를 사용하면 노드는 매니페스트와 설정(0.15MB 이하)만 받으므로 pull에 약 3초가 걸렸습니다. 다만 캐시는 VM 1대에 연결한 디스크에 두었고 여러 노드가 공유하는 저장소에서는
+  측정하지 않았습니다.
+- 캐시를 만드는 데는 1회 측정에서 vLLM 1,158초(캐시 크기 25.1GB), NeMo 2,071초(46.8GB)가 걸려서 M4(598초, 975초)의 약 2배였습니다.
+- 이 VM에 igzip이나 unpigz가 있었는지는 기록하지 않았습니다(설치 스크립트에는 없습니다).
+- VM 1대에서 3회 측정한 값입니다. 그리고 읽기와 삭제 값에는 네트워크 디스크(pd-balanced)의 처리량 상한이 준 영향이 들어 있으므로 이 값들은 다른 표와 비교하지 않았습니다.
+
 ## 수치를 읽을 때
 
 - "구분된다"는 조건 2개의 회차 값 범위가 겹치지 않고 중앙값 차이가 시간 5%, 메모리 0.1GiB, 디스크 1% 이상이라는 뜻입니다. 측정 뒤 판독에서 정한 서술
   기준이고 통계 검정은 아닙니다. 3회만 측정한 쿠버네티스 표에는 사용하지 않았고 기록 비용 표의 장치 쓰기 바이트에는 5%를 같은 방식으로 적용했습니다.
 - 메모리 소비와 커널 MemAvailable은 회수할 수 있는 캐시를 남은 메모리로 셉니다. 반면 kubelet availableBytes는 페이지 캐시 일부를 working set으로 셉니다. 그래서
   조건에 따라 MemAvailable과 kubelet availableBytes의 차이가 다르게 나타납니다.
-- devmapper의 데이터 블록 64KiB는 containerd 문서의 thin-pool 예시 값이라서 이 값을 기본 구성으로 두었고 128~1,024KiB는 설정 변형으로 다뤘습니다.
+- devmapper의 데이터 블록 64KiB는 containerd 문서에 있는 thin-pool 예시 2개 가운데 개발용 예시의 값입니다. 문서에는 loopback 장치를 사용하는 이 구성이 느리고 운영에는 권하지 않는다고
+  적혀 있고 운영용 예시(direct-lvm)의 출력에는 데이터 블록이 512KiB로 나옵니다. 다만 이 연구에서는 loopback 장치가 아니라 블록 장치에 64KiB로 만든 풀을 기본 구성으로 두었고 128~1,024KiB는
+  설정 변형으로 다뤘습니다. 운영용 예시와 데이터 블록 크기가 같은 조건은 devmapper-bs512이므로 운영에 가까운 값을 찾으신다면 이 결과를 보시면 될 것 같습니다.
 - 같은 5개 조건과 zfs-arc4g를 다른 밤(2026-10-23)에 측정한 값과 비교하면 vLLM 언팩, 디스크, 시작, 읽기, 삭제의 중앙값이 대부분 10% 안입니다. 10%를 넘은 것은 blockfile의 NeMo torch 읽기(-16%)와
   vLLM 삭제(-22%)입니다. 그날 밤의 overlayfs와 zfs-arc4g는 하네스의 디스크 준비 결함으로 셀이 빠져 4회입니다. 결과 표의 NeMo 언팩은 1단계의 NeMo 언팩(overlayfs 124.7초, erofs 111.5초)과도 3% 안입니다.
   같은 3조건(overlayfs, devmapper, devmapper-bs512)을 2026-10-28에 다시 측정해 결과 표의 값과 비교해도 차이가 10% 안이었고(bs512의 NeMo 라이브러리 읽기 -17% 제외) 쿠버네티스
@@ -747,7 +803,7 @@ devmapper의 데이터 블록 크기는 2026-10-27에 따로 측정했습니다(
   devmapper의 첫 읽기가 다른 조건과 비슷했습니다(3.82\~3.83초 대 3.81\~4.18초, 읽는 양과 디스크가 달라 M4와 직접 비교하지 않음).
 - 레지스트리는 같은 호스트의 VM이라서 다운로드 시간은 실제 네트워크에서 받을 때와 다릅니다.
 - 실제 GPU와 추론은 없고 읽기는 import torch까지만 측정했습니다.
-- 쿠버네티스 경로 표와 페이지 캐시 측정은 3회입니다. 쿠버네티스 경로는 2026-12-05에 5회를 더 측정했고 축출 시연은 2026-10-15 1회와 12-05 5회입니다.
+- 쿠버네티스 경로 표, 페이지 캐시 측정, 실제 네트워크 pull 그리고 Apptainer 측정은 3회입니다(GCP의 캐시 만들기와 Apptainer 예행 측정은 1회). 쿠버네티스 경로는 2026-12-05에 5회를 더 측정했고 축출 시연은 2026-10-15 1회와 12-05 5회입니다.
 - 데이터 블록 조건에서는 dm read_ahead가 함께 바뀝니다. 둘을 나눈 야간 조건(5회)은 512KiB 풀의 read_ahead 128KiB(2026-10-28, 10-29), 64KiB 풀의 1,024KiB와
   8,192KiB, 512KiB 풀의 8,192KiB, 1,024KiB 풀의 128KiB(10-29), 128KiB 풀과 256KiB 풀의 128, 1,024, 8,192KiB 그리고 1,024KiB 풀의 1,024, 8,192KiB(10-30)입니다.
   64KiB 풀의 2,048KiB는 없고 128KiB, 256KiB 풀의 기본값(256, 512KiB)은 2026-10-28에만 있습니다. 쿠버네티스 측정에는 128KiB 풀의 128KiB와 8,192KiB, 256KiB
@@ -776,5 +832,9 @@ devmapper의 데이터 블록 크기는 2026-10-27에 따로 측정했습니다(
 | 러너 | `harness/run_focus4.sh`(본 회차, read_ahead 고정 조건), `harness/run_cell7.sh`(추적, kmalloc, 기록 확장 셀 1개), `harness/run_focus5.sh`(데이터 블록 크기와 기록 비용), `harness/run_filter2.sh`(2차 필터, 페이지 캐시 공유), `harness/run_screen.sh`(1차 선별) |
 | 쿠버네티스 러너 | `harness/run_k8s4.sh`(6조건), `harness/run_k8s5.sh`(데이터 블록 512KiB), `harness/run_k8s6.sh`(데이터 블록 크기와 read_ahead, 7차 격자 포함) |
 | 판독 표 | `harness/readout_focus3.py`, `harness/readout_k8s.py` |
-| GCP | `gcp/run_gcp_snapbench.sh` |
+| 1단계 | `harness/run_window.sh`(병렬 언팩과 `set_immutable`), `harness/run_cache.sh`(사전 변환 캐시, fs-verity, dm-verity), `harness/erofs-cell.sh`, `harness/erofs-pullcell.sh`, `harness/cache-build.sh`(셀) |
+| zstd 레이어와 병렬 언팩 | `harness/run_wide.sh`(러너), `harness/snap4-mode.sh`, `harness/snap4-pullcell.sh`(셀), `harness/zstd_convert.py`, `harness/flat_zst.sh`(이미지 변환), `harness/readout_wide.py`(판독 표) |
+| 메모리 제한과 축출 시연 | `harness/run_memimpact.sh`(메모리 제한 3회, 축출 1회), `harness/run_evict5.sh`(축출 5회) |
+| btrfs 진단 | `harness/btrfs-diag.sh` |
+| GCP | `gcp/run_gcp_snapbench.sh`, `gcp/vm_pc.sh`(페이지 캐시), `gcp/apptainer-pc.sh`(Apptainer), `gcp/run_gcp.sh`(실제 네트워크 pull) |
 | 다음 버전 예비 측정 | `harness/run_ctrdmain.sh`(러너), `harness/snap3-mode.sh`, `harness/snap3-pullcell.sh`(셀), `harness/readout_ctrdmain.py`(판독 표), `harness/go-erofs-dirscale/`(변환기 단독 시험) |
