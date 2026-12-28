@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# snap2-pccheck.sh 의 GCP amd64 사본(2026-10-23, HPSF 요청 2). 사용: snap2-pccheck-gcp <조건> <image>
+# snap2-pccheck.sh 의 GCP amd64 사본(2026-10-23, 페이지 캐시). 사용: snap2-pccheck-gcp <조건> <image>
 # 바뀐 것: (1) 모드는 snap2-mode-gcp. (2) 이미지는 실험실 레지스트리 대신 공개 레지스트리 태그로 받는다. CUDA 는 M4 레지스트리 사본
 #   (arm64 매니페스트 sha256:454c5aba...)과 같은 Docker Hub 인덱스(10-23 기준 sha256:4d1953db...)의 amd64 매니페스트(sha256:231c9259...)이고
 #   실제로 받은 다이제스트는 진행 스크립트가 남긴다. (3) 디스크 읽기는 device-name cache2.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# snap2-mode.sh 의 GCP amd64 사본(2026-10-23, HPSF 요청 2). 사용: snap2-mode-gcp <조건> [unpacks=1]
+# snap2-mode.sh 의 GCP amd64 사본(2026-10-23, 페이지 캐시). 사용: snap2-mode-gcp <조건> [unpacks=1]
 # 바뀐 것: 전송 설정(unpack_config)의 플랫폼만 linux/arm64 -> linux/amd64. 나머지는 원본 그대로다.
 # snap-mode.sh 의 사본(2026-10-21, 2차 필터). 사용: snap2-mode <조건> [unpacks=1]
 # 바뀐 것: 조건 이름(overlayfs-xfs 등)에서 스냅샷터를 뽑는다. devmapper-xfs 는 devmapper 설정에 fs_type = "xfs" 를 더한다.

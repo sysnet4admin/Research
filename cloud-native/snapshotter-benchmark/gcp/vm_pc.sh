@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# GCP amd64 페이지 캐시 측정의 VM 쪽 진행(2026-10-23, HPSF 요청 2와 3). root 로 실행한다. 시작 스크립트(vm_startup.sh)가 systemd-run 으로 부른다.
+# GCP amd64 페이지 캐시 측정의 VM 쪽 진행(2026-10-23, 페이지 캐시와 Apptainer). root 로 실행한다. 시작 스크립트(vm_startup.sh)가 systemd-run 으로 부른다.
 # 사용: vm_pc.sh all | setup | req2 | req3
 #   setup: 런타임(node_runtime_amd64.sh: containerd 2.4.1, runc 1.5.2, crictl 1.37.0, erofs-utils 1.9.4), 스냅샷터 도구(xfsprogs, gdisk,
 #          thin-provisioning-tools), Apptainer(GitHub 릴리스 deb, apptainer-suid 포함), 작업 디스크(device-name scratch) 마운트, docker.io 미러.

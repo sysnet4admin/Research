@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# snap2-disk.sh 의 GCP amd64 사본(2026-10-23, HPSF 요청 2). 사용: snap2-disk-gcp <조건>
+# snap2-disk.sh 의 GCP amd64 사본(2026-10-23, 페이지 캐시). 사용: snap2-disk-gcp <조건>
 # 바뀐 것: 스냅샷터 디스크를 VirtualBox 포트 3(by-path) 대신 GCP device-name cache2(/dev/disk/by-id/google-cache2)에서 찾고, 크기 확인을
 #   120GiB 대신 SNAP_GB(기본 100, pd-ssd 100GB)로 한다(판정: cache2 역할의 전용 pd-ssd).
 # snap-disk.sh 의 사본(2026-10-21, 2차 필터). 사용: snap2-disk <조건>

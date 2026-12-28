@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Apptainer 페이지 캐시 확인(2026-10-23, HPSF 요청 3, README 밖 부록). 사용: apptainer-pc <모드> <sif>
+# Apptainer 페이지 캐시 확인(2026-10-23, README 의 Apptainer 부록). 사용: apptainer-pc <모드> <sif>
 #   모드: suid-shared(SUID, shared loop devices = yes), suid-noshared(SUID, = no), userns(비SUID, --userns 로 squashfuse)
 #   SUID 두 모드는 allow setuid-mount squashfs = yes 로 둔다. 기본값(iflimited)이면 SUID 에서도 squashfuse 로 SIF 를 띄워 loop 장치를 쓰지 않는다
 #   (10-23 2차 리허설에서 SUID 두 모드 모두 loop 증가 0, squashfuse 2개였다). userns 모드는 기본값 iflimited 로 되돌린다.
