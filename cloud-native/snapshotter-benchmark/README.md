@@ -978,8 +978,8 @@ and runs are 5 unless noted otherwise.
 
 | Setting | Baseline | Effect | Cost |
 |---|---|---|---|
-| Pre-converted cache (`layer_content_caches`) | Conversion on the node | pull 0.1~0.44s (3s over a real network on GCP, see "Pulls over a real network" below). The node does no download or conversion | Building the cache takes 5~9x the unpack time (CUDA 193s, vLLM 598s, NeMo 975s, 2 runs), cache disk 75GB. Image disk accounting in the "Failures and measured risks" section |
-| Compressed cache (lz4hc, zstd) | Uncompressed cache | Cache disk from 75GB to 39GB (lz4hc) | Large-file reads +16\~38%, small-file reads up to +51%, build +4\~11% (1 run). NeMo container creation fails |
+| Pre-converted cache (`layer_content_caches`) | Conversion on the node | pull 0.1~0.44s (3s over a real network on GCP, see "Pulls over a real network" below). The node does no download or conversion | Building the cache takes 5~9x the unpack time (CUDA 193s, vLLM 598s, NeMo 975s, 2 runs), cache disk 80GB. Image disk accounting in the "Failures and measured risks" section |
+| Compressed cache (lz4hc, zstd) | Uncompressed cache | Cache disk from 80GB to 41GB (lz4hc) | Large-file reads +16\~38%, small-file reads up to +51%, build +4\~11% (1 run). NeMo container creation fails |
 | Compressed blobs (compressed on the node) | No compression | Disk -34~46% | pull +12\~23%, containerd CPU 2.2\~2.8x, large-file reads lz4hc +17\~46%, zstd +59\~86%. NeMo container creation fails |
 | `set_immutable` | Off | Prevents blobs from being deleted or modified | Unpack +2~10% (10 runs). Cannot be used with the pre-converted cache |
 | fs-verity | No integrity | Verifies blobs when they are read | pull +3\~4% (CUDA, vLLM; NeMo excluded because its baseline range was wide), small-file reads +15%, large-file reads +11\~23%. Cannot be used with the pre-converted cache |
