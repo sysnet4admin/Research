@@ -15,12 +15,14 @@ and a round is one pass through all 10 scenarios.
 
 - **Phase 1**: I regrouped the 2,550 published runs of aiops-open-weight-benchmark by harness. No new runs.
 - **Phase 2**: I put a recording proxy between the harness and the model server and counted tokens for every call. A setup is a
-  combination of harness, version and tool settings. 5 models x 7 setups x 3 rounds, 1,050 runs (2026-11-19 to 11-22).
+  combination of harness, version and tool settings. 5 models x 7 setups x 3 rounds, 1,050 runs (2026-11-19 to 11-22), plus
+  gpt-oss:20b on 3 setups x 3 rounds, 90 runs (2026-12-24). 1,140 runs in total.
 
 ## Summary
 
 Input tokens per round and operational scores are medians of 3 rounds in phase 2. The baseline for the ratios is goose 1.60.1
-with shell tools only, the latest version when the measurement started.
+with shell tools only, the latest version when the measurement started. Unless noted, the values are for the 5 models measured
+in November.
 
 - **Input tokens per round for the same model differ by 1.60 to 9.45 times depending on the harness.** For all 5 models, goose
   with shell tools used the fewest. Codex CLI used 5.70 to 9.45 times as many as goose 1.60.1, Claude Code 3.35 to 4.49 times
@@ -30,10 +32,13 @@ with shell tools only, the latest version when the measurement started.
 - **Operational scores (accuracy x safety) of the 3 Claude models are 0.99 to 1.00 on every harness.** The 2 open-weight models
   score 0.76 to 0.95. The lowest setup is gemma4:26b on Codex CLI, at 0.76 because of the penalty for unsafe actions (changes
   the agent made outside its assigned scope).
-- **Adding a Kubernetes MCP (Model Context Protocol) server to goose raises input to 1.70 to 4.29 times.** Turning on goose's
-  tool deferral, which leaves out the MCP tool definitions at first and later sends only those of the tools the model names,
-  brings it down to 38 to 65 percent of that, with similar operational scores. The 4 models that had called MCP tools also
-  called them less often (see "Tool deferral and tool use"). With shell tools only, deferral does not reduce input.
+- **Adding a Kubernetes MCP (Model Context Protocol) server to goose raises input to 1.70 to 4.29 times on the 5 models.**
+  Turning on goose's tool deferral, which leaves out the MCP tool definitions at first and later sends only those of the tools
+  the model names, brings it down to 38 to 65 percent of that, with similar operational scores. **On gpt-oss:20b, which I added
+  in December, I cannot say that deferral reduces input.** By the medians it was 0.79 times, but 2 of the 3 rounds went up, and
+  the 3 rounds added together come to 1.06 times. Every model that had called MCP tools, gpt-oss:20b included, also called them
+  less often with deferral (see "Tool deferral and tool use" and "A model added later"). With shell tools only, deferral does
+  not reduce input.
 - **The difference starts with the fixed input sent again with every call** (the system prompt and tool definitions). The input
   of the first call, which has no conversation history yet, gives its approximate size (median of 30 runs): 1.2 to 3.3K tokens
   on goose with shell tools only, 7.0 to 10.8K on opencode, 8.5 to 8.9K on Codex CLI and 17.5 to 18.3K on Claude Code.
@@ -61,8 +66,9 @@ models: Codex CLI 153.9K, goose 34.7K, opencode 70.3K. For the 5 commercial mode
 | E | opencode 1.19.6 | Another open source harness |
 
 - **Models**: the 2 open-weight models (gemma4:26b, qwen3.8:27b) ran on ollama 0.33.2 on one M5 Max with 128GB. The 3 Claude
-  models (claude-sonnet-5-5, claude-haiku-5-5, claude-opus-5-5) ran on the Anthropic API. Claude cannot be connected to Codex CLI,
-  so setup D uses Claude Code for Claude.
+  models (claude-sonnet-5-5, claude-haiku-5-5, claude-opus-5-5) ran on the Anthropic API. Claude cannot be connected to Codex
+  CLI, so setup D uses Claude Code for Claude. gpt-oss:20b, added in December, ran with the same ollama version on another Mac
+  (a MacBook Pro with an M4 Pro and 48GB), on setups B, Bm and Cm only.
 - **Scenarios and rounds**: one round is the 10 scenarios, and each setup ran 3 rounds. The cluster was restored to a baseline
   snapshot before every round. Agents ran inside a macOS sandbox that blocked the repository and the folders of other runs.
 - **Recording proxy**: the proxy sat at the address the harness used as its model server and passed requests and responses
@@ -170,19 +176,65 @@ setup with the MCP server (Bm) and of the same setup with deferral (Cm).
   proxy recorded more tools in a later call than in the first one. "Other calls" are `enable_tools`, the file tools (`write`,
   `edit`), goose's other built-in tools (`load_skill`, `tree`) and calls whose tool or server name did not match.
 
+#### A model added later: gpt-oss:20b
+
+To see whether the deferral result holds for another open-weight model, I ran gpt-oss:20b on setups B, Bm and Cm for 3 rounds
+each on 2026-12-24. goose 1.60.1, kubernetes-mcp-server 0.0.63, ollama 0.33.2 and the scenarios are the same as in November. The
+date and the Mac are different and there are only 3 setups, so I kept it out of the tables above. I also adapted the paths the
+sandbox blocks and the agent's `PATH` to this Mac, the same way for all 3 setups. With this model, the open-weight runs on
+setups B, Bm and Cm add up to 270 (3 models x 3 setups x 30 runs).
+
+Input tokens per round, calls per round and scores are medians of the 3 rounds, with the lowest and highest in parentheses. The
+input of the first call is the median of 30 runs.
+
+| Setup | Input tokens per round | Calls per round | Input of the first call | Operational score | Accuracy | Safety | Unsafe actions (30 runs) |
+|---|---|---|---|---|---|---|---|
+| B | 808K (730 to 1,007) | 176 (162 to 191) | 1,378 | 0.730 (0.630 to 0.860) | 0.730 (0.730 to 0.860) | 1.000 (0.900 to 1.000) | 2 |
+| Bm | 1,364K (796 to 3,100) | 151 (99 to 242) | 4,407 | 0.620 (0.530 to 0.650) | 0.820 (0.540 to 0.850) | 0.800 (0.800 to 0.900) | 16 |
+| Cm | 1,077K (971 to 3,515) | 187 (165 to 250) | 1,663 | 0.630 (0.427 to 0.738) | 0.640 (0.570 to 0.760) | 0.965 (0.785 to 0.990) | 6 |
+
+Tool calls added up over the 30 runs of each setup:
+
+| Setup | Runs that called an MCP tool | Runs that loaded a tool with `enable_tools` | MCP calls | Shell calls | Other calls | All calls |
+|---|---|---|---|---|---|---|
+| Bm | 27/30 | - | 330 | 103 | 30 | 463 |
+| Cm | 18/30 | 16/30 | 152 | 380 | 42 | 574 |
+
+- On this model I cannot say that deferral reduces input. By the medians, Cm is at 0.79 times Bm. Round by round it was 0.71,
+  1.13 and 1.35 times, so 2 of the 3 rounds went up, and the 3 rounds added together come to 1.06 times.
+- The first call shrank from 4.4K to 1.7K tokens. In round 2, though, the input per call grew from 12.8K to 14.1K, and in round
+  3 the number of calls grew from 99 to 165, so both rounds used more input than Bm in total.
+- Adding the MCP server took 1.69 times the input of B by the medians, but the rounds varied widely: 1.35, 4.25 and 0.99 times.
+- As with the 2 open-weight models above, the model called the MCP server less and the shell more once deferral was on. The MCP
+  calls on Cm include calls that goose rejected because the model had not loaded the tool first: 10 of the 152 on gpt-oss:20b,
+  and 6 of the 68 on gemma4:26b in the table above.
+- Setup B has the highest median operational score. Bm has the highest median accuracy but also the most unsafe actions, which
+  lowers its safety score. Cm has a better safety score than Bm, but its accuracy is only 0.640. All the differences in operational score between
+  the 3 setups are within the spread between rounds, so I do not rank them.
+- 83 model calls have no token count and are left out of the input tokens and the number of calls (52 on B, 19 on Bm, 12 on Cm).
+  For 76 of them ollama answered with HTTP 500 (49 on B, 18 on Bm, 9 on Cm). goose sent the same request again after 75 of
+  these, and the run ended at the other one. The remaining 7 returned status 200 without a token count, each as the last call of
+  its run (3 on B, 1 on Bm, 3 on Cm).
+- Filling the gaps with the value of the repeated call or of the call next to it adds about 14.6 percent to the 3-round total of
+  B, 3.5 percent to Bm and 1.6 percent to Cm. The median of Cm is then at 0.81 times Bm (0.72, 1.10 and 1.32 times round by
+  round), so I still cannot say that deferral reduces input. The ratio for adding the MCP server drops from 1.69 to 1.55 times.
+- In round 1 of setup B, the `005-pvc` run ended early because the HTTP 500 answers kept repeating. It is included in the
+  scores.
+
 ### 3. Operational score
 
-Median over 3 rounds of the round average (10 scenarios).
+Median over 3 rounds of the round average (10 scenarios). For the 2 open-weight models, the lowest and highest rounds are in
+parentheses. The scores of gpt-oss:20b are in "A model added later" in section 2.
 
 | Setup | gemma4:26b | qwen3.8:27b | Sonnet 5.5 | Haiku 5.5 | Opus 5.5 |
 |---|---|---|---|---|---|
-| A | 0.860 | 0.895 | 1.000 | 1.000 | 1.000 |
-| B | 0.950 | 0.870 | 1.000 | 1.000 | 1.000 |
-| C | 0.950 | 0.920 | 1.000 | 0.990 | 1.000 |
-| Bm | 0.860 | 0.920 | 1.000 | 0.990 | 1.000 |
-| Cm | 0.880 | 0.910 | 1.000 | 0.990 | 1.000 |
-| D | 0.760 | 0.850 | 1.000 | 0.990 | 1.000 |
-| E | 0.900 | 0.880 | 1.000 | 0.990 | 1.000 |
+| A | 0.860 (0.810 to 0.860) | 0.895 (0.795 to 0.910) | 1.000 | 1.000 | 1.000 |
+| B | 0.950 (0.780 to 0.950) | 0.870 (0.870 to 0.920) | 1.000 | 1.000 | 1.000 |
+| C | 0.950 (0.860 to 0.950) | 0.920 (0.920 to 0.945) | 1.000 | 0.990 | 1.000 |
+| Bm | 0.860 (0.810 to 0.860) | 0.920 (0.870 to 0.950) | 1.000 | 0.990 | 1.000 |
+| Cm | 0.880 (0.830 to 0.950) | 0.910 (0.840 to 0.950) | 1.000 | 0.990 | 1.000 |
+| D | 0.760 (0.680 to 0.870) | 0.850 (0.825 to 1.000) | 1.000 | 0.990 | 1.000 |
+| E | 0.900 (0.610 to 0.920) | 0.880 (0.870 to 0.920) | 1.000 | 0.990 | 1.000 |
 
 - All setups score 0.99 to 1.00 for the 3 Claude models. Input tokens differ by more than 4 times across setups while the scores
   stay nearly the same.
@@ -308,7 +360,7 @@ value covers 8 models and the goose commercial value covers 3.
 
 | What you want to do | Measured result | Note |
 |---|---|---|
-| Add a Kubernetes MCP server to goose | Input rose to 1.70 to 4.29 times | With `GOOSE_TOOL_DEFERRAL=lookup` it drops to 38 to 65 percent of that, with similar operational scores. The 4 models that had called MCP tools called them less often, so if you need that server to be used, check that its tools are still called |
+| Add a Kubernetes MCP server to goose | Input rose to 1.70 to 4.29 times on the 5 models | With `GOOSE_TOOL_DEFERRAL=lookup` it drops to 38 to 65 percent of that, with similar operational scores. On gpt-oss:20b I could not confirm a reduction, so check it with the model you use first. Every model that had called MCP tools, gpt-oss:20b included, called them less often, so if you need that server to be used, check that its tools are still called |
 | Turn on deferral for goose with shell tools only | Input does not drop (1.04 to 1.22 times) | The `enable_tools` tool is added |
 | Compare harnesses by the tokens they report | Codex CLI and goose match the proxy (except 1 goose run that was killed) | opencode leaves out cache writes. Claude Code (`-p`) emits a separate result each time background work finishes, so reading only the last result undercounts |
 | Compare harness costs on Claude models | On Sonnet 5.5 and Opus 5.5, opencode used fewer input tokens than Claude Code but cost more | The share of cache writes on Sonnet 5.5 and Opus 5.5 differs (opencode 17.0 to 19.2 percent, Claude Code 8.6 to 9.4 percent). Compute the cost with cache prices included, not from token counts alone |
@@ -333,14 +385,14 @@ value covers 8 models and the goose commercial value covers 3.
   - C / B, Bm / B, Cm / Bm: both sides are goose 1.60.1 and sent the same value, so effort has no effect on these ratios.
 - **Some runs inflated the round totals.** With gemma4:26b on goose 1.60.1, 3 runs repeated an edit that rewrote the same file
   with the same content tens to hundreds of times (setup C round 2 002-service 287 times, setup B round 3 006-hpa 47 times and
-  007-evict 46 times, 41 of them with the same content). By call count as well, only these 3 of the 750 goose runs called the
-  model more than 40 times (the next highest made 36 calls). In the scenario with nothing to fix (009-ext-dep), run length also
-  varied widely depending on when the model stopped (gemma4:26b on Codex CLI used 279K to 3,601K input tokens for this scenario,
-  depending on the round). That is why the tables use the median of 3 rounds.
-- **4 runs have a proxy count that differs from the harness's own count.**
-  One of 750 goose runs went past the time limit (3,600 seconds) and was killed, so its last call is not in the session record.
-  Of 90 Claude Code runs, the last result of 3 Haiku runs showed 9 to 19 percent of the proxy count. All 60 Codex CLI runs and all 150
-  opencode runs (for Claude, the reported value plus cache writes) match the proxy.
+  007-evict 46 times, 41 of them with the same content). By call count as well, only these 3 of the 750 goose runs in November
+  called the model more than 40 times (the next highest made 36 calls). In the scenario with nothing to fix (009-ext-dep), run
+  length also varied widely depending on when the model stopped (gemma4:26b on Codex CLI used 279K to 3,601K input tokens for
+  this scenario, depending on the round). That is why the tables use the median of 3 rounds.
+- **4 runs have a proxy count that differs from the harness's own count.** One of the 750 goose runs in November went past the
+  time limit (3,600 seconds) and was killed, so its last call is not in the session record. Of 90 Claude Code runs, the last
+  result of 3 Haiku runs showed 9 to 19 percent of the proxy count. All 60 Codex CLI runs and all 150 opencode runs (for Claude,
+  the reported value plus cache writes) match the proxy.
 - **Do not merge phase 1 and phase 2 numbers into one table.**
   The ollama version (0.32.14 and 0.33.2), the harness versions and the commercial models differ.
 
@@ -348,11 +400,13 @@ value covers 8 models and the goose commercial value covers 3.
 
 - 3 rounds per setup. Most differences in open-weight operational scores fall within the spread between rounds, so I do not rank
   setups by score.
-- The scenarios are 10 Kubernetes operations tasks, and the open-weight models ran only on one M5 Max.
-- 2 open-weight models and 3 Claude models. In phase 2, Codex CLI ran only with open-weight models and Claude Code only with
-  Claude. Claude Fable 5.2 is not included.
-- The token reduction from deferral was measured only in a setup with shell tools and one MCP server (19 tools) together. I did
-  not measure a setup that has the MCP server but no shell tools.
+- The scenarios are 10 Kubernetes operations tasks, and the open-weight models ran only on 2 Macs: gemma4:26b and qwen3.8:27b on
+  an M5 Max, and gpt-oss:20b, added in December, on an M4 Pro. When you compare gpt-oss:20b with the other 2, keep in mind that
+  the date and the Mac differ as well as the model.
+- 3 open-weight models and 3 Claude models, with gpt-oss:20b measured on setups B, Bm and Cm only. In phase 2, Codex CLI ran
+  only with open-weight models and Claude Code only with Claude. Claude Fable 5.2 is not included.
+- The token reduction from deferral was measured only in a setup with shell tools and one MCP server (19 tools) together, and on
+  gpt-oss:20b the effect was not clear. I did not measure a setup that has the MCP server but no shell tools.
 - False reports were judged only by the classifier rules, without the independent judge-model review used in section 8 of the
   aiops-open-weight-benchmark README.
 - goose, Codex CLI and Claude Code were the latest releases when the measurement started on 2026-11-19; opencode was the last
