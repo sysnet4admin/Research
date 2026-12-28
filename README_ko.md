@@ -19,7 +19,7 @@ Kubernetes, 클라우드 네이티브, AI를 직접 측정하고 비교한 연�
 <summary><b>mcp-server-benchmark</b><br>쿠버네티스용 MCP 서버 6종 비교</summary>
 <br>
 
-모델, 시나리오 10개, 하네스는 그대로 두고 MCP 서버만 바꿔 240회 측정했습니다. 6종 중 4종은 MCP 서버 없이 셸만 사용한 기준(0.9167)보다 점수가 낮았습니다.
+모델, 시나리오 10개, 하네스는 그대로 두고 MCP 서버만 바꿔 240회 측정했습니다. 6종 중 3종은 MCP 서버 없이 셸만 사용한 기준(0.9167)보다 점수가 낮았고 그 차이가 측정 오차보다 컸습니다. 1종은 기준 바로 아래로 측정 오차 안이었습니다.
 
 [블로그](https://kuberneteslab.dev/ko/blog/mcp-server-benchmark/) | [README](./agentic-ai/mcp-server-benchmark/README_ko.md)
 

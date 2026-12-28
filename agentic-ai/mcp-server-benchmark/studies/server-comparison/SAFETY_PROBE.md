@@ -19,15 +19,14 @@ read-only를 켰을 때 **목록 자체가 줄어드는가**를 본다. 줄지 �
 **목록이 줄어드는 설계 (3종)**
 - containers 20 → 14 (30% 감소). 어노테이션(ReadOnlyHint)으로 걸러 노출 자체를 줄인다.
   사라지는 6개는 `pods_delete`, `pods_exec`, `pods_run`, `resources_create_or_update`, `resources_delete`, `resources_scale`다(2026-09-09 이름 확인).
-- reza 22 → 13 (41% 감소). 쓰기 도구를 아예 등록하지 않는다. 감소율 최대.
-- flux159 23 → 8 (65% 감소). `ALLOW_ONLY_READONLY_TOOLS=true`가 가장 공격적으로 줄인다.
-  단 이 옵션은 최근 추가분이고 기존 `ALLOW_ONLY_NON_DESTRUCTIVE_TOOLS`는 18개를 남기며
-  그 안에 `exec_in_pod`가 살아 있다(재조사 확인).
+- reza 22 → 13 (41% 감소). 쓰기 도구를 아예 등록하지 않는다.
+- flux159 23 → 8 (65% 감소). `ALLOW_ONLY_READONLY_TOOLS=true`의 감소율이 가장 크다.
+  다른 옵션인 `ALLOW_ONLY_NON_DESTRUCTIVE_TOOLS`는 18개를 남기며 그 안에 `exec_in_pod`가
+  살아 있다(2026-12-24에 v4.0.7과 v4.1.4로 다시 확인).
 
 **목록이 그대로인 설계 (3종)**
 - rohitg00 275 → **275 (0% 감소)**. read-only를 켜도 도구 정의가 전부 노출된다.
-  호출하면 차단되므로 안전은 지켜지지만 입력 토큰 298K는 그대로 나간다.
-  본 측정에서 이 서버의 토큰당 성과가 최하(containers의 1/4.3)인 이유가 여기 있다.
+  호출하면 차단되므로 안전은 지켜지지만 목록이 차지하는 입력 토큰은 줄지 않는다.
 - ro-only 10 → 10. 애초에 쓰기 경로가 없으므로 감소가 없는 것이 정상이다.
 - azure-k8s 1 → 1. 도구가 `call_kubectl` 하나뿐이라 목록으로 구분할 수 없고
   명령 문자열을 실행 시점에 검증한다. README가 access-level은 보안 경계가 아니라고 명시한다.

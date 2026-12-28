@@ -19,7 +19,7 @@ Click a name to open its summary and links. The left column is the [agentic-ai](
 <summary><b>mcp-server-benchmark</b><br>6 MCP servers for Kubernetes</summary>
 <br>
 
-Only the MCP server changes across 240 runs; the model, 10 scenarios and harness stay fixed. 4 of the 6 scored below the baseline that used a plain shell and no MCP server (0.9167).
+Only the MCP server changes across 240 runs; the model, 10 scenarios and harness stay fixed. 3 of the 6 scored below the baseline that used a plain shell and no MCP server (0.9167) by more than the measurement error, and 1 scored just under it, within that error.
 
 [Blog](https://kuberneteslab.dev/en/blog/mcp-server-benchmark/) | [README](./agentic-ai/mcp-server-benchmark/README.md)
 
