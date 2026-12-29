@@ -156,11 +156,14 @@ if I measure again with 2.5.0, I will update this section.
   mkfs.erofs as well (`plugins/diff/erofs/plugin/plugin.go`). This includes
   `-T0 --mkfs-time`, which the containerd docs recommend for reproducible
   builds.
-- overlayfs was not measured on the same night, so the table has no ratios
-  against overlayfs.
+- overlayfs was not measured on this night, so the table has no ratios against
+  it. On the night of December 4\~5 I measured the Go converter together with
+  overlayfs on 2.4.1. With gzip images, erofs built by the Go converter took
+  4\~16% longer to unpack than overlayfs (see the table in "zstd layers and
+  parallel unpack").
 - In the December 4\~5 measurement ("zstd layers and parallel unpack"), I also ran the Go converter on the zstd images for 5 runs. Against
   mkfs.erofs on 2.4.1 measured the same night, vLLM unpack was 16% shorter with gzip and 33% shorter with zstd, while CUDA was 9\~10% and
-  NeMo 16\~22% longer, the same direction as the December 2 measurement (that section also compares it with overlayfs on 2.4.1). Memory consumed during unpack was 0.01\~0.20GiB for CUDA and vLLM,
+  NeMo 16\~22% longer, the same direction as the December 2 measurement. Memory consumed during unpack was 0.01\~0.20GiB for CUDA and vLLM,
   less than with mkfs.erofs (0.48\~0.64GiB), while for NeMo it was 0.22\~0.26GiB against 0.24\~0.29GiB with overlapping round ranges.
 
 ## zstd layers and parallel unpack (2026-12-04~05, 5 runs)

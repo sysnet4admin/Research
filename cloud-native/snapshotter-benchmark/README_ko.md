@@ -115,9 +115,10 @@ containerd 2.4.1에서 vLLM의 erofs 언팩이 느렸던 것은 mkfs.erofs 1.9.4
   보지는 않았습니다.
 - `mkfs_options`를 넣거나 `use_mkfs`를 활성화하면 main에서도 mkfs.erofs를 사용하므로 주의해야 합니다(`plugins/diff/erofs/plugin/plugin.go`).
   containerd 문서에서 재현 빌드용으로 권하는 `-T0 --mkfs-time`도 여기에 해당합니다.
-- overlayfs는 같은 밤에 측정하지 않았기 때문에 overlayfs와의 비율은 표에 넣지 않았습니다.
+- overlayfs는 이날 밤에 측정하지 않았기 때문에 표에 overlayfs와의 비율을 넣지 않았습니다. 그에 반해 12월 4\~5일에는 Go 변환기와 2.4.1의 overlayfs를 같은 밤에 측정했고
+  gzip 이미지에서 Go 변환기를 사용한 erofs의 언팩이 overlayfs보다 4\~16% 길었습니다("zstd 레이어와 병렬 언팩" 절의 표).
 - 12월 4\~5일 측정("zstd 레이어와 병렬 언팩" 절)에서는 Go 변환기를 zstd 이미지에도 적용해 5회 측정했습니다. 같은 밤 2.4.1의 mkfs.erofs와 비교하면 vLLM 언팩은
-  gzip에서 16%, zstd에서 33% 짧았고 CUDA는 9\~10%, NeMo는 16\~22% 길어서 12월 2일 측정과 같은 방향이었습니다(2.4.1의 overlayfs와 비교한 값도 그 절에 있습니다). 언팩 중 메모리 소비는 CUDA와 vLLM에서
+  gzip에서 16%, zstd에서 33% 짧았고 CUDA는 9\~10%, NeMo는 16\~22% 길어서 12월 2일 측정과 같은 방향이었습니다. 언팩 중 메모리 소비는 CUDA와 vLLM에서
   0.01\~0.20GiB로 mkfs.erofs(0.48\~0.64GiB)보다 작았고 NeMo는 0.22\~0.26GiB 대 0.24\~0.29GiB로 회차 범위가 겹쳤습니다.
 
 ## zstd 레이어와 병렬 언팩 (2026-12-04~05, 5회)
