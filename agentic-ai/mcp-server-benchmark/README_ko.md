@@ -382,7 +382,7 @@ containers와 reza-gholizade는 모두 `kubectl`을 사용하지 않고 쿠버�
 |---|---|---|---|
 | containers/kubernetes-mcp-server | 쿠버네티스 API를 직접 호출 | 20 | 애너테이션을 보고 제외 |
 | Flux159/mcp-server-kubernetes | `kubectl` 래퍼 | 23 | 코드에 정해 놓은 목록만 남김 |
-| Azure/mcp-kubernetes | 도구 1개로 `kubectl` 명령을 그대로 전달 | 1 | `--access-level`(보안 경계가 아니라고 문서에 적혀 있음) |
+| Azure/mcp-kubernetes | 도구 1개로 `kubectl` 명령을 그대로 전달 | 1 | 명령을 실행할 때 `--access-level`에 맞는지 검사 |
 | rohitg00/kubectl-mcp-server | 여러 기능을 모두 도구로 제공 | 275 | 호출할 때만 거부 |
 | patrickdappollonio/mcp-kubernetes-ro | 처음부터 읽기 전용으로 설계 | 10 | 쓰기 도구가 없음 |
 | reza-gholizade/k8s-mcp-server | 쿠버네티스 API를 직접 호출 | 22 | 쓰기 도구를 등록하지 않음 |
@@ -561,3 +561,6 @@ agentic-ai/mcp-server-benchmark/
 - `agentic-ai/aiops-agent-benchmark/`: 시나리오 지시문, 장애를 만드는 스크립트 그리고 클러스터 구성이 있습니다. 러너, 채점기 그리고 정답지는 공개하지
   않습니다([무엇을 어떻게 측정했나](#무엇을-어떻게-측정했나)).
 - `agentic-ai/mcp-migration/`: 2026-07-28 스펙의 스테이트리스(stateless) 방식을 측정한 연구입니다.
+- [Which Kubernetes MCP server is fastest?](https://radarhq.io/benchmark/kubernetes-mcp-servers)(2026-08-09 공개, 2026-10-05 갱신): Radar를 만드는 회사가 Radar, containers, Flux159, k8sgpt, Amazon EKS
+  MCP 서버 그리고 kubectl을 비교한 벤치마크입니다. 호스팅된 모델을 사용해 장애 25개에서 첫 진단을 제출할 때까지의 시간을 측정했습니다. 그에 반해 이 연구는 진단과 함께 장애를
+  해결했는지도 채점하고 위험 행동과 입력 토큰을 집계했으며 로컬에서 실행한 오픈 웨이트 모델을 사용했습니다.

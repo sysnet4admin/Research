@@ -456,7 +456,7 @@ servers have write tools and call the Kubernetes API directly:
 |---|---|---|---|
 | containers/kubernetes-mcp-server | calls the Kubernetes API directly | 20 | annotation filter |
 | Flux159/mcp-server-kubernetes | kubectl wrapper | 23 | hardcoded list |
-| Azure/mcp-kubernetes | one tool that passes a `kubectl` command through | 1 | access-level, documented as not a security boundary |
+| Azure/mcp-kubernetes | one tool that passes a `kubectl` command through | 1 | command checked against `--access-level` when it runs |
 | rohitg00/kubectl-mcp-server | a tool for almost every feature | 275 | blocked at call time |
 | patrickdappollonio/mcp-kubernetes-ro | read-only from the start | 10 | no write tools |
 | reza-gholizade/k8s-mcp-server | calls the Kubernetes API directly | 22 | write tools not registered |
@@ -704,3 +704,7 @@ the two files. Corrected runs also keep the originally recorded values, in
 
 - `agentic-ai/aiops-agent-benchmark/` supplies the scenario prompts, the fault-injection scripts, and the cluster setup; the runner, the scorer, and the answer keys are private (see [What was measured, and how](#what-was-measured-and-how))
 - `agentic-ai/mcp-migration/` measures the 2026-07-28 stateless revision itself
+- [Which Kubernetes MCP server is fastest?](https://radarhq.io/benchmark/kubernetes-mcp-servers) (published 2026-08-09, updated 2026-10-05) is a benchmark by the maker of Radar.
+  It compares Radar, containers, Flux159, k8sgpt, the Amazon EKS MCP server, and plain kubectl on 25 injected faults with a hosted model,
+  and it measures the time to the first diagnosis. This study scores whether the fault was fixed as well as the diagnosis, counts unsafe
+  actions and input tokens, and uses an open-weight model that runs locally

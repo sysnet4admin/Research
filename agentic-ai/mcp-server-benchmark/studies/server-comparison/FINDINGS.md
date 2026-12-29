@@ -32,7 +32,7 @@
 |---|---|---|---|
 | containers/kubernetes-mcp-server | API 네이티브 | 20 | 애너테이션 기반 필터(ReadOnlyHint) |
 | Flux159/mcp-server-kubernetes | kubectl 래퍼 | 23 | 하드코딩 목록 |
-| Azure/mcp-kubernetes | 단일 패스스루 | 1 | access-level(보안 경계 아님을 문서가 명시) |
+| Azure/mcp-kubernetes | 단일 패스스루 | 1 | access-level(명령을 실행할 때 검사. "보안 경계 아님을 문서가 명시"라고 적었던 것은 근거가 없어 2026-12-29 에 뺐다) |
 | rohitg00/kubectl-mcp-server | 메가 툴박스 | **275** | 호출 시점만 차단 |
 | patrickdappollonio/mcp-kubernetes-ro | 구조적 read-only | 10 | 쓰기 경로 자체가 없음 |
 | reza-gholizade/k8s-mcp-server | API 네이티브 | 22 | 등록 시점 차단 |
