@@ -160,7 +160,7 @@ if I measure again with 2.5.0, I will update this section.
   against overlayfs.
 - In the December 4\~5 measurement ("zstd layers and parallel unpack"), I also ran the Go converter on the zstd images for 5 runs. Against
   mkfs.erofs on 2.4.1 measured the same night, vLLM unpack was 16% shorter with gzip and 33% shorter with zstd, while CUDA was 9\~10% and
-  NeMo 16\~22% longer, the same direction as the December 2 measurement. Memory consumed during unpack was 0.01\~0.20GiB for CUDA and vLLM,
+  NeMo 16\~22% longer, the same direction as the December 2 measurement (that section also compares it with overlayfs on 2.4.1). Memory consumed during unpack was 0.01\~0.20GiB for CUDA and vLLM,
   less than with mkfs.erofs (0.48\~0.64GiB), while for NeMo it was 0.22\~0.26GiB against 0.24\~0.29GiB with overlapping round ranges.
 
 ## zstd layers and parallel unpack (2026-12-04~05, 5 runs)
@@ -201,6 +201,25 @@ The table below shows unpack time when switching from the gzip image to the zstd
   decompression cost did not widen that gap. For vLLM, zstd saved 42.4s on overlayfs but 33.2s on erofs, so the gap grew from 29.4s to
   38.6s. On the same night the Go converter was 17.1s (gzip) and 24.3s (zstd) faster than mkfs.erofs, so the cost of mkfs.erofs handling
   the entries crowded into one directory appears to show up more with zstd; I did not confirm the cause.
+
+The table below compares the Go converter of containerd main (commit 9f3f084b43b2), measured on the same night, with containerd 2.4.1. The
+values are unpack times in seconds (median of 5 runs, parallel unpack at its default of 1).
+
+| Image | Compression | overlayfs (2.4.1) | erofs (2.4.1, mkfs.erofs) | erofs (main, Go converter) | erofs on main against overlayfs on 2.4.1 |
+|---|---|---|---|---|---|
+| CUDA | gzip | 21.9 | 21.2 | 23.0 | +5% |
+| CUDA | zstd | 10.1 | 10.6 | 11.7 | +15% |
+| vLLM | gzip | 76.9 | 106.3 | 89.1 | +16% |
+| vLLM | zstd | 34.5 | 73.1 | 48.8 | +42% |
+| NeMo | gzip | 122.5 | 110.3 | 127.5 | +4% |
+| NeMo | zstd | 67.2 | 60.0 | 73.2 | +9% |
+
+- With gzip, the Go converter narrowed the gap on vLLM from 38% to 16%, but erofs took 4\~16% longer than overlayfs on 2.4.1 for all three
+  images. On CUDA and NeMo, erofs was shorter than overlayfs on 2.4.1 and became longer on main.
+- With zstd, the median was also longer for all three images (9\~42%). On NeMo, however, the round ranges overlapped (65.4\~79.5s on main and
+  66.4\~68.7s on overlayfs).
+- I did not measure overlayfs on main, so this comparison also includes any difference between the two containerd versions. It is one commit
+  from before the release, and 2.5.0 may give different results.
 
 The table below shows unpack time and containerd CPU with parallel unpack (`max_concurrent_unpacks` 4) enabled (median of 5 runs).
 

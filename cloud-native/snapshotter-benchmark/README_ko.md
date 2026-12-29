@@ -117,7 +117,7 @@ containerd 2.4.1에서 vLLM의 erofs 언팩이 느렸던 것은 mkfs.erofs 1.9.4
   containerd 문서에서 재현 빌드용으로 권하는 `-T0 --mkfs-time`도 여기에 해당합니다.
 - overlayfs는 같은 밤에 측정하지 않았기 때문에 overlayfs와의 비율은 표에 넣지 않았습니다.
 - 12월 4\~5일 측정("zstd 레이어와 병렬 언팩" 절)에서는 Go 변환기를 zstd 이미지에도 적용해 5회 측정했습니다. 같은 밤 2.4.1의 mkfs.erofs와 비교하면 vLLM 언팩은
-  gzip에서 16%, zstd에서 33% 짧았고 CUDA는 9\~10%, NeMo는 16\~22% 길어서 12월 2일 측정과 같은 방향이었습니다. 언팩 중 메모리 소비는 CUDA와 vLLM에서
+  gzip에서 16%, zstd에서 33% 짧았고 CUDA는 9\~10%, NeMo는 16\~22% 길어서 12월 2일 측정과 같은 방향이었습니다(2.4.1의 overlayfs와 비교한 값도 그 절에 있습니다). 언팩 중 메모리 소비는 CUDA와 vLLM에서
   0.01\~0.20GiB로 mkfs.erofs(0.48\~0.64GiB)보다 작았고 NeMo는 0.22\~0.26GiB 대 0.24\~0.29GiB로 회차 범위가 겹쳤습니다.
 
 ## zstd 레이어와 병렬 언팩 (2026-12-04~05, 5회)
@@ -153,6 +153,24 @@ erofs가 수 GB에 이르는 큰 레이어를 풀어 저장하는 효율이 좋�
   -11%입니다. erofs가 NeMo에서 약 10% 빠른 것은 같았고 압축 해제 비용을 줄여도 이 차이는 커지지 않았습니다. vLLM에서는 zstd로 줄어든 시간이 overlayfs 42.4초,
   erofs 33.2초라서 overlayfs와 erofs의 차이가 29.4초에서 38.6초로 벌어졌습니다. 같은 밤 Go 변환기가 mkfs.erofs보다 gzip에서 17.1초, zstd에서 24.3초 짧았으므로
   mkfs.erofs가 한 디렉터리에 몰린 항목을 처리하는 비용이 zstd에서 더 크게 드러난 것으로 보이며 원인은 확인하지 않았습니다.
+
+아래 표는 같은 밤에 측정한 containerd main(커밋 9f3f084b43b2)의 Go 변환기를 containerd 2.4.1과 비교한 언팩 시간(초)입니다. 5회 중앙값이고 병렬 언팩은
+기본값(1)입니다.
+
+| 이미지 | 압축 | overlayfs(2.4.1) | erofs(2.4.1, mkfs.erofs) | erofs(main, Go 변환기) | 2.4.1의 overlayfs와 비교한 main의 erofs |
+|---|---|---|---|---|---|
+| CUDA | gzip | 21.9 | 21.2 | 23.0 | +5% |
+| CUDA | zstd | 10.1 | 10.6 | 11.7 | +15% |
+| vLLM | gzip | 76.9 | 106.3 | 89.1 | +16% |
+| vLLM | zstd | 34.5 | 73.1 | 48.8 | +42% |
+| NeMo | gzip | 122.5 | 110.3 | 127.5 | +4% |
+| NeMo | zstd | 67.2 | 60.0 | 73.2 | +9% |
+
+- gzip에서는 Go 변환기가 vLLM의 차이를 38%에서 16%로 줄였지만 이미지 3개 모두 2.4.1의 overlayfs보다 4\~16% 길었습니다. 2.4.1에서 overlayfs보다 짧았던 CUDA와
+  NeMo의 언팩도 main에서는 더 길어졌습니다.
+- zstd에서도 이미지 3개의 중앙값이 모두 더 길었습니다(9\~42%). 다만 NeMo는 main(65.4\~79.5초)과 overlayfs(66.4\~68.7초)의 회차 범위가 겹쳤습니다.
+- main의 overlayfs는 측정하지 않았으므로 이 비교에는 containerd 버전의 차이도 들어 있을 수 있습니다. 그리고 출시 전 커밋 1개의 결과라서 2.5.0에서는 달라질 수
+  있습니다.
 
 아래 표는 병렬 언팩(`max_concurrent_unpacks` 4)을 활성화했을 때의 언팩 시간과 containerd CPU(5회 중앙값)입니다.
 
