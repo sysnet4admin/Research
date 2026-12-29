@@ -84,7 +84,7 @@ churn이 끝난 뒤(3,158mC에서 59mC)에 나타나서 이 그림의 축에는 
 | Calico를 operator로 관리하고 싶다 | Calico operator (Ca1) | 기능은 Ca3와 같고 메모리를 533MiB 더 쓴다. 관리 편의를 위해 추가로 쓰는 메모리가 이만큼이라는 뜻이다 |
 | eBPF 데이터플레인과 관측, kube-proxy 대체까지 갈 계획이다 | Cilium (Ci1~Ci4) | 메모리를 노드당 약 520~570MiB(컨테이너 working set. map이 이미 이 안에 있다)로 계획하면, 파드 교체 구간에서도 CPU가 크게 뛰지 않는다(KPR 구성 기준 churn 131mC) |
 | OVS 기반이 필요하거나 Antrea 생태계를 쓴다 | Antrea (An1) | 메모리(758MiB)와 파드 교체 시 CPU(churn 285mC) 모두 중간 수준이다 |
-| 오버레이 없이 BGP(Border Gateway Protocol) 라우팅을 최소 자원으로 쓰고 싶다 | kube-router CNI만 + kube-proxy (Ku2) | idle 메모리 369MiB로 가볍다. 전기능(Ku1)은 아래 조사 결과 3의 churn 문제 때문에 파드 교체가 잦은 클러스터에는 권하기 어렵다. 이 문제의 수정이 릴리스되면 다시 판단할 만하다 |
+| 오버레이 없이 BGP(Border Gateway Protocol) 라우팅을 최소 자원으로 쓰고 싶다 | kube-router CNI만 + kube-proxy (Ku2) | idle 메모리 369MiB로 가볍다. 파드 교체가 잦은 클러스터에서 전기능(Ku1)을 사용한다면 아래 조사 결과 3의 churn 문제가 수정된 v2.12.0 이상이 필요하다 |
 
 어느 구성을 고르든 kube-proxy를 쓰고 있다면 nftables 모드 전환은 함께 검토할
 만하다. 이번 측정에서 CNI를 바꾸지 않고 얻은 절감 중 가장 컸다.
@@ -339,8 +339,8 @@ Calico(3.32.2)와 Flannel(0.28.9)은 패치 버전만 바뀌어 이번에는 빼
   서비스 200개를 IPVS에 다시 동기화하는 비용이고 프로파일에서도 그렇게 나온다.
   Ku2는 이 경로를 타지 않으므로 7월과 같다.
 
-이 절의 kube-router 수치는 업스트림 릴리스의 값이 아니다. 수정이 릴리스되면 그
-버전으로 다시 측정한다. 그리고 수정 바이너리를 hostPath 파일로 얹었기 때문에 바이너리의
+이 절의 kube-router 수치는 업스트림 릴리스의 값이 아니고 수정이 들어간 v2.12.0은
+측정하지 않았다. 그리고 수정 바이너리를 hostPath 파일로 얹었기 때문에 바이너리의
 페이지 캐시가 컨테이너 밖에 계상되어 working set이 노드당 약 48MiB 작게 나온다.
 그래서 kube-router 메모리는 RSS로만 비교하고 두 회차 모두 Ku1 66MiB, Ku2 99MiB로
 같다.

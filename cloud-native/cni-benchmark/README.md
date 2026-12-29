@@ -95,7 +95,7 @@ only in what this measurement covered.
 | Calico managed via operator | Calico operator (Ca1) | Same features as Ca3 with 533MiB more memory; that is the price of the management convenience |
 | Heading toward eBPF dataplane, observability, kube-proxy replacement | Cilium (Ci1~Ci4) | Budget about 520~570MiB per node (container working set, which already includes the maps); CPU stays flat even during pod replacement (churn 131mC in the KPR configuration) |
 | OVS required, or already in the Antrea ecosystem | Antrea (An1) | Mid-range on both memory (758MiB) and pod-replacement CPU (churn 285mC) |
-| BGP routing without an overlay, minimal footprint | kube-router CNI only + kube-proxy (Ku2) | Light at 369MiB idle. All-features mode (Ku1) is hard to recommend for clusters with frequent pod replacement, because of the churn behavior in finding 3 below. Worth revisiting once the fix is released |
+| BGP routing without an overlay, minimal footprint | kube-router CNI only + kube-proxy (Ku2) | Light at 369MiB idle. On clusters with frequent pod replacement, all-features mode (Ku1) needs v2.12.0 or later, which fixes the churn behavior in finding 3 below |
 
 Whichever configuration you pick, if it uses kube-proxy, the nftables mode
 switch is worth evaluating alongside it. It was the largest saving in this
@@ -368,8 +368,8 @@ below. The full table per condition is in
   IPVS, and the profile shows the same. Ku2 does not use this path, so it matches
   July.
 
-The kube-router numbers in this section are not from an upstream release; I will
-measure again with the release that includes the fix. Also, because the fixed
+The kube-router numbers in this section are not from an upstream release, and I
+have not measured v2.12.0, which includes the fix. Also, because the fixed
 binary was mounted as a hostPath file, its page cache is charged outside the
 container, and working set reads about 48MiB per node lower. So kube-router
 memory is compared on RSS only, and both rounds show the same values: Ku1 66MiB,
