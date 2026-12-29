@@ -51,7 +51,7 @@ containerd가 아니라 containers/storage라는 별도의 저장 계층을 사�
 
 | 항목 | 결과 |
 |---|---|
-| 언팩 | erofs -4%, +35%, -12%, devmapper +23%, +19%, +42%, blockfile +18%, +8%, +18%, zfs +2%, +6%, +11%입니다. containerd 2.4.1에서 vLLM의 erofs가 느린 이유는 mkfs.erofs 1.9.4가 한 디렉터리에 몰린 항목 70,651개를 처리하는 데 시간이 오래 걸리기 때문입니다. 2.5 출시 전 main의 기본값(내장 Go 변환기)에서는 이 지연이 없었습니다("다음 버전 예비 측정" 절) |
+| 언팩 | erofs -4%, +35%, -12%, devmapper +23%, +19%, +42%, blockfile +18%, +8%, +18%, zfs +2%, +6%, +11%입니다. containerd 2.4.1에서 vLLM의 erofs가 느린 이유는 mkfs.erofs 1.9.4가 한 디렉터리에 몰린 항목 70,651개를 처리하는 데 시간이 오래 걸리기 때문입니다. 2.5 출시 전 main의 기본값(내장 Go 변환기)에서는 이 지연이 없었지만 vLLM의 언팩은 여전히 2.4.1의 overlayfs보다 16% 길었습니다("다음 버전 예비 측정"과 "zstd 레이어와 병렬 언팩" 절) |
 | 언팩 시간 줄이기 | 이 행의 %는 overlayfs 대비가 아니라 gzip과 병렬 언팩 없는 기본 대비이고 노트북 VM에서 containerd에 내장된 gzip 해제로 측정했습니다. 레이어를 zstd로 다시 압축하면 스냅샷터 5종 모두 언팩이 29\~55% 짧아졌고 병렬 언팩(4)은 overlayfs와 erofs에서 10\~59% 짧아졌습니다. 둘을 함께 사용하면 overlayfs는 67\~74% 짧았습니다("zstd 레이어와 병렬 언팩" 절) |
 | 언팩 중 메모리 소비 | overlayfs, devmapper, blockfile은 0.04\~0.20GiB이고 erofs는 0.28\~0.54GiB입니다. zfs는 ARC가 커지면서 6.0\~12.9GiB까지 늘었고 ARC 상한을 4GiB로 두면 4.3\~4.5GiB였습니다 |
 | 디스크 | zfs(lz4 압축)가 34\~46% 작고 devmapper가 6\~19% 큽니다. erofs와 blockfile은 2% 안에서 같습니다 |
@@ -85,7 +85,7 @@ containerd가 아니라 containers/storage라는 별도의 저장 계층을 사�
 ## 다음 버전 예비 측정 (containerd main, 2.5 출시 전)
 
 containerd 2.4.1에서 vLLM의 erofs 언팩이 느렸던 것은 mkfs.erofs 1.9.4가 한 디렉터리에 몰린 항목 70,651개를 처리하는 데 시간이 오래 걸렸기
-때문입니다. 그런데 containerd 2.5(2027-01-06 예정)부터는 erofs 레이어를 만드는 기본 방법이 mkfs.erofs에서 containerd 안의 Go 변환기(go-erofs)로
+때문입니다. 그런데 containerd 2.5(2026년 12월 기준으로 2027-01-06 예정)부터는 erofs 레이어를 만드는 기본 방법이 mkfs.erofs에서 containerd 안의 Go 변환기(go-erofs)로
 바뀝니다(#13589). 출시 전이긴 하지만 이 변경으로 vLLM의 지연이 사라지는지 먼저 확인하려고 main(커밋 9f3f084b43b2, 2026-12-01)으로 erofs만
 다시 측정했습니다. 정식 버전 결과가 아니므로 2.5.0에서는 결과가 달라질 수 있고 2.5.0으로 다시 측정하게 되면 이 절의 내용을 바꾸겠습니다.
 
@@ -167,8 +167,9 @@ erofs가 수 GB에 이르는 큰 레이어를 풀어 저장하는 효율이 좋�
 | NeMo | gzip | 122.5 | 110.3 | 127.5 | +4% |
 | NeMo | zstd | 67.2 | 60.0 | 73.2 | +9% |
 
-- gzip에서는 Go 변환기가 vLLM의 차이를 38%에서 16%로 줄였지만 이미지 3개 모두 2.4.1의 overlayfs보다 4\~16% 길었습니다. 2.4.1에서 overlayfs보다 짧았던 CUDA와
-  NeMo의 언팩도 main에서는 더 길어졌습니다.
+- gzip에서는 Go 변환기가 vLLM의 차이를 38%에서 16%로 줄였지만 이미지 3개 모두 2.4.1의 overlayfs보다 4\~16% 길었고 회차 범위도 겹치지 않았습니다. 다만 CUDA(+4.9%)와
+  NeMo(+4.1%)는 5%보다 작아서 이 README의 "구분된다" 기준("수치를 읽을 때" 절)을 만족하는 것은 vLLM뿐입니다. 2.4.1에서 overlayfs보다 짧았던 CUDA와 NeMo의 언팩도 main에서는
+  더 길어졌습니다.
 - zstd에서도 이미지 3개의 중앙값이 모두 더 길었습니다(9\~42%). 다만 NeMo는 main(65.4\~79.5초)과 overlayfs(66.4\~68.7초)의 회차 범위가 겹쳤습니다.
 - main의 overlayfs는 측정하지 않았으므로 이 비교에는 containerd 버전의 차이도 들어 있을 수 있습니다. 그리고 출시 전 커밋 1개의 결과라서 2.5.0에서는 달라질 수
   있습니다.

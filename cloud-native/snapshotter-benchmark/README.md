@@ -75,7 +75,7 @@ images are in the order CUDA, vLLM, NeMo.
 
 | Metric | Result |
 |---|---|
-| Unpack | erofs is -4%, +35%, -12%; devmapper +23%, +19%, +42%; blockfile +18%, +8%, +18%; zfs +2%, +6%, +11%. erofs is slow on vLLM in containerd 2.4.1 because mkfs.erofs 1.9.4 takes a long time to process 70,651 entries packed into a single directory. With the default on main before the 2.5 release (the built-in Go converter), this delay was gone ("Preliminary measurement of the next version" section) |
+| Unpack | erofs is -4%, +35%, -12%; devmapper +23%, +19%, +42%; blockfile +18%, +8%, +18%; zfs +2%, +6%, +11%. erofs is slow on vLLM in containerd 2.4.1 because mkfs.erofs 1.9.4 takes a long time to process 70,651 entries packed into a single directory. With the default on main before the 2.5 release (the built-in Go converter), this delay was gone, but vLLM unpack was still 16% longer than overlayfs on 2.4.1 ("Preliminary measurement of the next version" and "zstd layers and parallel unpack" sections) |
 | Shortening unpack | The percentages in this row are against the gzip default without parallel unpack, not against overlayfs, and were measured on a laptop VM with containerd's built-in gzip decompression. Recompressing layers with zstd shortened unpack by 29\~55% on all 5 snapshotters, and parallel unpack (4) shortened it by 10\~59% on overlayfs and erofs. Together they made overlayfs 67\~74% shorter ("zstd layers and parallel unpack") |
 | Memory consumption during unpack | overlayfs, devmapper, and blockfile use 0.04\~0.20GiB, and erofs 0.28\~0.54GiB. zfs grew to 6.0\~12.9GiB as the ARC grew, and was 4.3\~4.5GiB with the ARC capped at 4GiB |
 | Disk | zfs (lz4 compression) is 34\~46% smaller and devmapper 6\~19% larger. erofs and blockfile are the same within 2% |
@@ -110,7 +110,7 @@ This lists only what I confirmed directly in measurement.
 
 erofs unpack of vLLM was slow in containerd 2.4.1 because mkfs.erofs 1.9.4 took
 a long time to process 70,651 entries packed into a single directory. From
-containerd 2.5 (planned for 2027-01-06), however, the default way to build erofs
+containerd 2.5 (as of December 2026, planned for 2027-01-06), however, the default way to build erofs
 layers changes from mkfs.erofs to a Go converter inside containerd (go-erofs)
 (#13589). It is not released yet, but to check early whether this change removes
 the vLLM delay, I measured erofs alone again on main (commit 9f3f084b43b2,
@@ -218,7 +218,8 @@ values are unpack times in seconds (median of 5 runs, parallel unpack at its def
 | NeMo | zstd | 67.2 | 60.0 | 73.2 | +9% |
 
 - With gzip, the Go converter narrowed the gap on vLLM from 38% to 16%, but erofs took 4\~16% longer than overlayfs on 2.4.1 for all three
-  images. On CUDA and NeMo, erofs was shorter than overlayfs on 2.4.1 and became longer on main.
+  images, with no overlap in round ranges. Only the vLLM difference meets the "distinct" criterion of this README ("Reading the numbers"),
+  because CUDA (+4.9%) and NeMo (+4.1%) are below 5%. On CUDA and NeMo, erofs was shorter than overlayfs on 2.4.1 and became longer on main.
 - With zstd, the median was also longer for all three images (9\~42%). On NeMo, however, the round ranges overlapped (65.4\~79.5s on main and
   66.4\~68.7s on overlayfs).
 - I did not measure overlayfs on main, so this comparison also includes any difference between the two containerd versions. It is one commit
