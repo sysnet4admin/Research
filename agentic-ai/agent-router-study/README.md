@@ -145,8 +145,8 @@ same name, `a=1` passes and `a=2` is blocked.
 
 That is where this parts from a gateway that can only block by tool name. agentgateway
 under the same foundation cannot do it in its MCP authorization policy and needs a
-route-level policy instead, a path opened by PR #3301 (merged 2026-09-03) and therefore
-absent from the v1.5.0 this repository measured.
+route-level policy instead, a path opened by PR #3301 (merged 2026-09-03) and available
+since v1.6.0 (2026-10-02).
 
 Beyond that, it puts several backends behind one address, and the tool name a client sees
 carries the backend name so you can tell which server a tool belongs to.
