@@ -61,7 +61,7 @@ It helped when long work goes to another agent and you need to check progress or
 <summary><b>harness-token-benchmark</b><br>Whether the harness changes token usage on the same model</summary>
 <br>
 
-5 models on 7 harness setups, 1,050 runs, plus gpt-oss:20b on 3 of the setups, 90 runs. Input tokens per round differed by 1.60 to 9.45 times on the same model, starting from the system prompt and tool definitions sent again with every call.
+5 models on 7 harness setups, 1,050 runs, plus gpt-oss:20b on 3 of the setups, 230 runs. Input tokens per round differed by 1.60 to 9.45 times on the same model, starting from the system prompt and tool definitions sent again with every call.
 
 [Blog](https://kuberneteslab.dev/en/blog/harness-token-benchmark/) | [README](./agentic-ai/harness-token-benchmark/README.md)
 

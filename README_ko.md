@@ -61,7 +61,7 @@ Kubernetes, 클라우드 네이티브, AI를 직접 측정하고 비교한 연�
 <summary><b>harness-token-benchmark</b><br>같은 모델도 하네스에 따라 토큰 사용량이 달라지는지 확인</summary>
 <br>
 
-모델 5종과 하네스 구성 7개를 1,050회 측정했고 gpt-oss:20b를 구성 3개로 90회 추가로 측정했습니다. 같은 모델이라도 하네스에 따라 라운드당 입력 토큰이 1.60\~9.45배 달랐고 그 차이는 호출마다 반복해서 보내는 시스템 프롬프트와 도구 정의에서 시작했습니다.
+모델 5종과 하네스 구성 7개를 1,050회 측정했고 gpt-oss:20b를 구성 3개로 230회 추가로 측정했습니다. 같은 모델이라도 하네스에 따라 라운드당 입력 토큰이 1.60\~9.45배 달랐고 그 차이는 호출마다 반복해서 보내는 시스템 프롬프트와 도구 정의에서 시작했습니다.
 
 [블로그](https://kuberneteslab.dev/ko/blog/harness-token-benchmark/) | [README](./agentic-ai/harness-token-benchmark/README_ko.md)
 

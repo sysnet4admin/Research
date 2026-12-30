@@ -16,7 +16,8 @@ and a round is one pass through all 10 scenarios.
 - **Phase 1**: I regrouped the 2,550 published runs of aiops-open-weight-benchmark by harness. No new runs.
 - **Phase 2**: I put a recording proxy between the harness and the model server and counted tokens for every call. A setup is a
   combination of harness, version and tool settings. 5 models x 7 setups x 3 rounds, 1,050 runs (2026-11-19 to 11-22), plus
-  gpt-oss:20b on 3 setups x 3 rounds, 90 runs (2026-12-24). 1,140 runs in total.
+  230 runs on gpt-oss:20b: 3 setups x 3 rounds (90 runs, 2026-12-24) and 7 more rounds on 2 of those setups (140 runs,
+  2026-12-30 and 12-31). 1,280 runs in total.
 
 ## Summary
 
@@ -35,10 +36,11 @@ in November.
 - **Adding a Kubernetes MCP (Model Context Protocol) server to goose raises input to 1.70 to 4.29 times on the 5 models.**
   Turning on goose's tool deferral, which leaves out the MCP tool definitions at first and later sends only those of the tools
   the model names, brings it down to 38 to 65 percent of that, with similar operational scores. **On gpt-oss:20b, which I added
-  in December, I cannot say that deferral reduces input.** By the medians it was 0.79 times, but 2 of the 3 rounds went up, and
-  the 3 rounds added together come to 1.06 times. Every model that had called MCP tools, gpt-oss:20b included, also called them
-  less often with deferral (see "Tool deferral and tool use" and "A model added later"). With shell tools only, deferral does
-  not reduce input.
+  in December, I cannot say that deferral reduces input.** By the medians of 10 rounds it was 0.82 times, but the input varied
+  so much between rounds that the 95 percent confidence interval of this ratio runs from 0.57 to 1.37, and 4 of the 10 rounds
+  went up. Every model that had called MCP tools, gpt-oss:20b included, also called them less often with deferral (see "Tool
+  deferral and tool use", "A model added later" and "7 more rounds on gpt-oss:20b"). With shell tools only, deferral does not
+  reduce input.
 - **The difference starts with the fixed input sent again with every call** (the system prompt and tool definitions). The input
   of the first call, which has no conversation history yet, gives its approximate size (median of 30 runs): 1.2 to 3.3K tokens
   on goose with shell tools only, 7.0 to 10.8K on opencode, 8.5 to 8.9K on Codex CLI and 17.5 to 18.3K on Claude Code.
@@ -69,7 +71,8 @@ models: Codex CLI 153.9K, goose 34.7K, opencode 70.3K. For the 5 commercial mode
   models (claude-sonnet-5-5, claude-haiku-5-5, claude-opus-5-5) ran on the Anthropic API. Claude cannot be connected to Codex
   CLI, so setup D uses Claude Code for Claude. gpt-oss:20b, added in December, ran with the same ollama version on another Mac
   (a MacBook Pro with an M4 Pro and 48GB), on setups B, Bm and Cm only.
-- **Scenarios and rounds**: one round is the 10 scenarios, and each setup ran 3 rounds. The cluster was restored to a baseline
+- **Scenarios and rounds**: one round is the 10 scenarios, and each setup ran 3 rounds (10 on setups Bm and Cm
+  of gpt-oss:20b). The cluster was restored to a baseline
   snapshot before every round. Agents ran inside a macOS sandbox that blocked the repository and the folders of other runs.
 - **Recording proxy**: the proxy sat at the address the harness used as its model server and passed requests and responses
   through unchanged. For each call it read the usage in the response and recorded input (the full prompt including cache), cache
@@ -182,7 +185,8 @@ To see whether the deferral result holds for another open-weight model, I ran gp
 each on 2026-12-24. goose 1.60.1, kubernetes-mcp-server 0.0.63, ollama 0.33.2 and the scenarios are the same as in November. The
 date and the Mac are different and there are only 3 setups, so I kept it out of the tables above. I also adapted the paths the
 sandbox blocks and the agent's `PATH` to this Mac, the same way for all 3 setups. With this model, the open-weight runs on
-setups B, Bm and Cm add up to 270 (3 models x 3 setups x 30 runs).
+setups B, Bm and Cm add up to 270 (3 models x 3 setups x 30 runs), not counting the 140 runs in "7 more rounds on
+gpt-oss:20b".
 
 Input tokens per round, calls per round and scores are medians of the 3 rounds, with the lowest and highest in parentheses. The
 input of the first call is the median of 30 runs.
@@ -220,6 +224,34 @@ Tool calls added up over the 30 runs of each setup:
   round), so I still cannot say that deferral reduces input. The ratio for adding the MCP server drops from 1.69 to 1.55 times.
 - In round 1 of setup B, the `005-pvc` run ended early because the HTTP 500 answers kept repeating. It is included in the
   scores.
+
+#### 7 more rounds on gpt-oss:20b
+
+3 rounds were not enough to judge deferral on this model, so on 2026-12-30 and 12-31 I ran setups Bm and Cm for 7 more rounds
+each (140 runs). The versions, the scenarios and the Mac are the same as in the first 3 rounds, but I alternated the order of the setups
+from round to round and kept the detailed log of the model server. What this log shows is in "Time added by tool deferral" in
+section 6. I decided what would count as a reduction before the runs: take the ratio of the medians over all 10 rounds, and call
+it a reduction only if the whole 95 percent confidence interval of that ratio is below 1.
+
+| Rounds compared | Input tokens per round, Bm | Input tokens per round, Cm | Ratio (Cm/Bm) | 95 percent confidence interval of the ratio |
+|---|---|---|---|---|
+| All 10 rounds | 1,614K (796~3,100) | 1,329K (901~3,515) | 0.82 times | 0.57 to 1.37 |
+| The 7 added rounds | 1,614K (908~2,188) | 1,417K (901~2,618) | 0.88 times | 0.59 to 1.35 |
+
+Input tokens are medians over the rounds, with the lowest and highest in parentheses. The confidence interval comes from
+resampling the rounds 10,000 times (bootstrap). The 10 rounds include 3 whose results I already knew, so I also computed the
+ratio for the 7 added rounds alone, and it points the same way.
+
+- After 10 rounds I still cannot say that deferral reduces input on this model. The confidence interval includes 1, and comparing
+  rounds with the same number, 4 of the 10 went up.
+- The confidence interval is this wide because the input varied a lot between rounds of the same setup. On both setups, the round with the
+  most input used 3.9 times as much as the round with the least.
+- The median operational score is 0.625 (0.460 to 0.670) on Bm and 0.668 (0.427 to 0.770) on Cm, so the ranges overlap. In 100
+  runs each, there were 29 unsafe actions on Bm (in 11 runs) and 10 on Cm (in 8 runs). 16 of the 29 on Bm came from one
+  scenario (`005-pvc`), and comparing unsafe actions was not among the criteria I set before the runs, so I do not rank the 2
+  setups.
+- Over the 10 rounds, 49 model calls on Bm and 57 on Cm have no token count. With the value of the call right after or before it in the same run
+  filled in, the ratio is 0.86 times and the confidence interval still includes 1, so the conclusion is the same.
 
 ### 3. Operational score
 
@@ -370,7 +402,17 @@ its ratio to the time of all model calls in that round.
 - Not all of the difference comes from the cache. The call right after a load also has to process the added tool definitions.
   Estimated from the other calls, this accounts for about half of the difference on gemma4:26b, four fifths on qwen3.8:27b and
   one fifth on gpt-oss:20b. The rest appears to be the time to process the earlier prompt again, but the records have no separate
-  prompt processing time, so I could not confirm it.
+  prompt processing time, so I could not confirm it for the calls in this table.
+- For the 7 added rounds on gpt-oss:20b, I therefore kept the log of the model server, which shows how much of each prompt was
+  reused from the cache. On Cm, 55 of the 57 calls right after a load reused less than half of the prompt processed in the call
+  before (median 0 percent). In the other 2, an earlier run had loaded the same tools, and what the server processed then was
+  still in the cache. Of the calls that did not follow a load, without the first call of each run, 1,168 of 1,169 reused at
+  least 90 percent.
+- The 57 calls right after a load spent 237 seconds processing prompts, and 192 seconds of that (81 percent) went to content that
+  had already been processed. This is close to the four fifths I estimated above for the part that is not added tool
+  definitions. In this model's prompt the tool definitions come before the instructions and the conversation, so when a tool is
+  added, what comes after the definitions is processed again. I did not keep this log for gemma4:26b and qwen3.8:27b, so I could
+  not check them the same way.
 - On gpt-oss:20b, loading a tool later in the conversation added more time. The difference was 0.3 to 3.4 seconds when the call
   right after the load was the second to fourth call of the run (15 loads) and 3.2 to 102.5 seconds when it came later (5 loads).
   The longest call had 37.9K input tokens and took 114.6 seconds. The call after it had similar input (38.0K) and output (579
@@ -444,7 +486,7 @@ value covers 8 models and the goose commercial value covers 3.
 
 ## Limitations
 
-- 3 rounds per setup. Most differences in open-weight operational scores fall within the spread between rounds, so I do not rank
+- 3 rounds per setup (10 for setups Bm and Cm of gpt-oss:20b). Most differences in open-weight operational scores fall within the spread between rounds, so I do not rank
   setups by score.
 - The scenarios are 10 Kubernetes operations tasks, and the open-weight models ran only on 2 Macs: gemma4:26b and qwen3.8:27b on
   an M5 Max, and gpt-oss:20b, added in December, on an M4 Pro. When you compare gpt-oss:20b with the other 2, keep in mind that
