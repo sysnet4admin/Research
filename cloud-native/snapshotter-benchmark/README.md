@@ -394,6 +394,12 @@ are covered separately in the "Configuration variants" section below.
   it adds an entry. In a synthetic test, 70,000 entries in one directory took
   29.7s, and splitting them across 70 directories took 0.28s (2026-10-12). The
   amd64 image and vLLM v0.30.0 have the same directory.
+- In the benchmark in the containerd documentation (containerd 2.2.1, x86_64),
+  erofs was faster on vLLM 0.17.1 as well. On 2026-12-30 I measured vLLM 0.17.1
+  and 0.29.0 5 times each in the environment of this study. Compared with
+  overlayfs, erofs unpacked 0.17.1 in 7.6% less time and 0.29.0 in 28.6% more
+  time. The unpack time of erofs can therefore differ with the vLLM version you
+  use.
 
 ### Memory consumption during unpack (GiB)
 
