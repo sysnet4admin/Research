@@ -293,8 +293,8 @@ order (`shuffle`), calling `crypto/rand.Int` once per endpoint, and each call is
 a system call. During churn this path took more than half of kube-router's CPU.
 Shuffling does not need cryptographic randomness, so switching to
 `math/rand/v2` is enough, and a binary with only that change made the CPU after
-churn disappear. I confirmed the same behavior and the same fix on the latest
-release (2.11.1) and the development branch, then reported it upstream as
+churn disappear. I confirmed the same behavior and the same fix on what was then the latest
+release (2.11.1) and on the development branch, then reported it upstream as
 [#2165](https://github.com/cloudnativelabs/kube-router/issues/2165). The
 maintainer opened [PR #2175](https://github.com/cloudnativelabs/kube-router/pull/2175)
 with the same change plus a fix to endpoint ordering for hashing schedulers; it
