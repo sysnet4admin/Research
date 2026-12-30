@@ -2,7 +2,7 @@
 
 [English](README.md)
 
-> [agentgateway-study](../README_ko.md)의 A2A 절이다. 2026-09-04에 `a2a-study`라는 이름으로 따로 공개했다가 2026-09-07에 여기로 접었다. `a2a-study`는 이제 A2A 프로토콜 자체를 다루는 별도 연구(진행 중)의 이름이다.
+> [agentgateway-study](../README_ko.md)의 A2A 절이다. 2026-09-04에 `a2a-study`라는 이름으로 따로 공개했다가 2026-09-07에 여기로 접었다. `a2a-study`는 이제 A2A 프로토콜 자체를 다루는 [별도 연구](../../a2a-study/README_ko.md)의 이름이다.
 
 [agentgateway](https://agentgateway.dev)를 A2A(Agent2Agent protocol) 백엔드
 앞에 뒀을 때, 문서에 적힌 것과 실제로 강제되고 관측되는 것의 거리를

@@ -32,7 +32,7 @@ lacks the governance, observability, routing and security controls that
 agent traffic needs, so one gateway should provide them for all of those
 protocols without changing the servers behind it. Version 1.0.0 shipped on
 2026-03-16; the versions measured here are v1.4.1 (2026-07-29) and v1.5.0
-(2026-08-27).
+(2026-08-27). The policy results were checked again on v1.6.0 (2026-10-02).
 
 It runs in two modes. As a standalone binary it is configured by file. On
 Kubernetes, which is the mode measured here, a built-in control plane
@@ -67,7 +67,8 @@ each server; the numbers below are what that choice rests on.
   Argument checks through a guardrail add under 1 ms per call on top.
 - **What you get is control and observation without touching the servers:**
   per-client tool exposure (allowlist with list filtering), argument-level
-  control (through a guardrail server you write yourself), trace context
+  control (through a guardrail server you write yourself or, since v1.6.0, a
+  route-level authorization policy), trace context
   carried into the server, and, on the A2A side, agent-card rewriting and
   A2A-aware logs ([the A2A surface](a2a/README.md)).
 - **One caveat before relying on it.** Some policies are accepted without
@@ -112,15 +113,19 @@ call has confirmed it.
    call probes, and the source path is unchanged. So within this policy
    path there is no workaround for argument-level control: the operator
    believes it is in place, and what they actually have is every call
-   blocked, or a vanished condition. Upstream status (as of 2026-08-27): the
+   blocked, or a vanished condition. Upstream status (as of 2026-12-30): the
    identity-only authorization context is itself a design choice (the policy
    applies to both tools/list and tools/call, and no arguments can exist at
    list time; the maintainer filed #2069 with an improvement proposal,
-   pending decision). The architecture docs state the limitation, but the
-   user-facing schema docs do not mark the phase; this study reported the
-   gap as #3092, and a community PR (#3127) that adds a warning to those
-   docs is open. First measured on v1.4.1 and reproduced unchanged on the
-   v1.5.0 release (re-verification posted to #3092 on 2026-08-31).
+   pending decision). This study reported as #3092 that the field table in the
+   schema docs does not say which fields are available at authorization time,
+   and the maintainer answered that documentation is the only possible outcome.
+   A community PR (#3127) that would have added a warning was closed without
+   being merged on 2026-09-10, and the field table is unchanged. The
+   [MCP authorization page](https://agentgateway.dev/docs/standalone/latest/documentation/configuration/security/authorization/mcp-authz/#tool-arguments-are-not-available-during-authorization)
+   of the official docs says that these rules cannot use tool arguments and lists
+   other ways to control calls by argument. First measured on v1.4.1 and
+   reproduced unchanged on the v1.5.0 and v1.6.0 releases.
 3. **Policies evaluate the original tool name, and renaming is not a
    bypass.** Across all three prefixMode settings, no renamed (prefixed) name such as
    `mcp-b-80_echo` slipped past a block. Two traps instead: writing the policy against the renamed
@@ -186,8 +191,9 @@ call has confirmed it.
    does the failure mode: with the check server down, extAuth returns 403
    under FailClosed and passes under FailOpen, while extProc returns 500
    under FailClosed. The hop costs +0.4 to 0.5 ms at p50, the same order as
-   mcpGuardrails (table below). Three argument-control paths work; only the
-   authorization policy path does not.
+   mcpGuardrails (table below). On v1.5.0, three argument-control paths work and
+   only the authorization policy path does not. Since v1.6.0, a route-level
+   authorization policy works as well ([v1.6.0 release](#v160-release-measured-2026-10-06)).
 9. **On the A2A surface the gateway rewrites, observes and costs a hop, but
    enforces nothing.** Card rewriting is opt-in per Service; a card that
    carries both v0.3 and v1.0 endpoint fields (the official Python SDK's
@@ -201,7 +207,7 @@ call has confirmed it.
 | Intent | Works? | Caveat |
 |---|---|---|
 | Tool-name allowlist | Yes | List filtering comes with it. Rejection is 400 + "Unknown tool" (-32602), not an authorization error |
-| Argument-based control ("block delete, but only for prod") | Not via authorization policy; yes via three check-server paths | The policy is accepted while the backend locks up, and a `has(...)` guard drops the condition. mcpGuardrails, extAuth and extProc all work but mean building the server yourself and add under 1 ms at p50 per call. Their denial shapes and their behavior when the check server is down all differ (table below) |
+| Argument-based control ("block delete, but only for prod") | Not via `mcpAuthorization`; yes via three check-server paths. Since v1.6.0 a route-level authorization policy (`traffic.authorization`) works too | In `mcpAuthorization` the policy is accepted while the backend locks up, and a `has(...)` guard drops the condition. The route-level policy needs no server, but it rejects with HTTP 403 and the official MCP Python SDK (2.2.0) does not pass the reason on to the caller; on v1.5.0 it is accepted and has no effect. mcpGuardrails, extAuth and extProc all mean building the server yourself and add under 1 ms at p50 per call. Their denial shapes and their behavior when the check server is down all differ (table below) |
 | Policies under renaming (prefixMode) | Yes | Always write the original name. Using the prefixed name clients see locks everything out |
 | Adding rules and worrying about latency | No need | No difference up to 21 rules |
 | Hiding a large tool set behind an allowlist | Yes | The client gets a short list, but `tools/list` still costs what the server's full list costs; the gateway filters after fetching all of it |
@@ -557,7 +563,7 @@ branch.
 ### After v1.5.0: PR #3301 (measured 2026-09-07 on a dev build)
 
 Upstream merged PR #3301 ("Parse MCP context for CEL early") on 2026-09-03,
-after v1.5.0, and no release carries it yet. It parses the MCP request body
+after v1.5.0, and releases carry it since v1.6.0 (2026-10-02). It parses the MCP request body
 before route-level (`traffic`) policies run, so `mcp.tool.name` and
 `mcp.tool.arguments` become available to a route `authorization` policy. I
 checked it on this cluster with the proxy image swapped to the dev build
@@ -574,9 +580,10 @@ So once a release carries #3301, argument-level control has a second home
 besides the guardrail server (finding 7), with a different rejection shape:
 the route policy answers a plain HTTP 403 body, not a JSON-RPC error. The gap
 reported in #3092 is unchanged: the `mcpAuthorization` context stays
-identity-only by design (`architecture/cel.md` on main still says payload
-fields are absent during RBAC evaluation), the argument-conditioned rule is
-still accepted, and the admission warning PR #3127 is still open. On v1.5.0
+identity-only by design (when I measured, `architecture/cel.md` on main said
+payload fields are absent during RBAC evaluation), the argument-conditioned rule
+is still accepted, and the admission warning PR #3127 was closed without being
+merged on 2026-09-10. On v1.5.0
 the route form is accepted and does nothing, which is the same kind of silent
 no-op. Script `harness/rv_3301.sh`, record `runs/pr3301-0907/`.
 
@@ -778,5 +785,5 @@ scripts under `studies/stateless-scaleout/k8s/agentgateway/`.
   the authorization context), #2904 (span-parenting defect in the
   tracing-enabled path, fix merged). Finding 2 was reported by this study as
   [#3092](https://github.com/agentgateway/agentgateway/issues/3092).
-  PR #3301 (merged 2026-09-03, unreleased as of 2026-09-09) makes `mcp.*`
+  PR #3301 (merged 2026-09-03, in releases since v1.6.0) makes `mcp.*`
   available to route-level policies; see "After v1.5.0" above.

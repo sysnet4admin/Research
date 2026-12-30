@@ -2,7 +2,7 @@
 
 [한국어](README_ko.md)
 
-> This is the A2A section of [agentgateway-study](../README.md). It was published as a standalone `a2a-study` on 2026-09-04 and folded in here on 2026-09-07; `a2a-study` now names a separate study of the A2A protocol itself (in progress).
+> This is the A2A section of [agentgateway-study](../README.md). It was published as a standalone `a2a-study` on 2026-09-04 and folded in here on 2026-09-07; `a2a-study` now names [a separate study](../../a2a-study/README.md) of the A2A protocol itself.
 
 This study measures the distance between what the documentation says and what
 is actually enforced and observed when [agentgateway](https://agentgateway.dev)
