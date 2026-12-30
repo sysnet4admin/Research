@@ -336,6 +336,52 @@ Median of 3 rounds, with the shortest and longest round in parentheses. The time
 - The Claude setups reflect API response time, so I do not compare them with the open-weight models on the M5 Max on the same
   basis.
 
+#### Time added by tool deferral
+
+Tool deferral can lower input tokens, but it can also add time in two ways. The model makes one more call to name the tools it
+needs with `enable_tools`. From the next call on, the tool definitions in the prompt are different, so the model server may have
+to process the prompt again instead of reusing what it cached in the call before
+([goose issue #13716](https://github.com/aaif-goose/goose/issues/13716) describes this problem). I calculated both times from the
+existing call records of setup Cm, without a new measurement. The Claude models are not included because they did not load a tool
+in any run.
+
+| Model | `enable_tools` call | Call right after a load | Similar calls | Difference | Added per round | Share of model call time |
+|---|---|---|---|---|---|---|
+| gemma4:26b | 3.2s (0.9~4.5) | 1.9s (1.2~6.0) | 1.1s (0.8~3.6) | 0.7s (0.2~2.8) | 28s (17~39) | 8.3% (5.0~9.9) |
+| qwen3.8:27b | 5.7s (3.7~7.8) | 11.2s (9.6~15.7) | 3.9s (3.4~8.2) | 6.3s (4.8~11.8) | 46s (15~50) | 3.2% (1.2~4.1) |
+| gpt-oss:20b | 4.1s (1.5~41.0) | 5.0s (1.9~114.6) | 1.7s (1.1~12.1) | 2.8s (0.3~102.5) | 56s (54~202) | 6.5% (5.9~10.9) |
+
+The first 4 columns of numbers are medians over calls and the last 2 are medians of the 3 rounds, with the lowest and highest in
+parentheses. "Difference" is calculated for each call right after a load, so it does not equal one median minus the other. "Added
+per round" is the time of the `enable_tools` calls plus the differences, summed over the 10 scenarios of a round. The share is
+its ratio to the time of all model calls in that round.
+
+- The models loaded tools 47 times (15, 11 and 21 times, in the order of the rows), and I compared the 46 loads whose next call
+  has a token count. They called `enable_tools` 57 times (23, 11 and 23). The table leaves out 5 of these calls on qwen3.8:27b,
+  because the model used another tool in the same call (the shell 4 times, `tree` once) and no call was added.
+- The time of a call includes generating the response, so I compared calls with a similar amount of output. Similar calls are
+  calls of the same model on setup Cm that are within 2 calls of the same position in the run and whose output differs by at most
+  25 percent or 20 tokens, whichever is larger. The first call of a run and other calls right after a load are left out. All 46
+  calls took longer than the median of their similar calls.
+- Of the added time per round, the `enable_tools` calls took 22, 17 and 39 seconds and the calls right after a load took 4, 29
+  and 22 seconds longer (each a median of 3 rounds, so the two do not add up exactly to the value in the table). The first part
+  is an upper bound. 39 of the 52 `enable_tools` calls in the table were the first call of a run, so they include processing the
+  system prompt and the task, which a run needs without deferral as well.
+- Not all of the difference comes from the cache. The call right after a load also has to process the added tool definitions.
+  Estimated from the other calls, this accounts for about half of the difference on gemma4:26b, four fifths on qwen3.8:27b and
+  one fifth on gpt-oss:20b. The rest appears to be the time to process the earlier prompt again, but the records have no separate
+  prompt processing time, so I could not confirm it.
+- On gpt-oss:20b, loading a tool later in the conversation added more time. The difference was 0.3 to 3.4 seconds when the call
+  right after the load was the second to fourth call of the run (15 loads) and 3.2 to 102.5 seconds when it came later (5 loads).
+  The longest call had 37.9K input tokens and took 114.6 seconds. The call after it had similar input (38.0K) and output (579
+  tokens, compared with 590) and took 18.5 seconds. The `enable_tools` call (41.0 seconds) and the difference (102.5 seconds) of
+  this load account for up to 143 of the 202 seconds added in that round.
+- In 10 of the 57 `enable_tools` calls (8 on gemma4:26b, 2 on gpt-oss:20b), a name matched no tool. goose 1.60.1 rejects the
+  whole request in that case, so the tools that were named correctly were not loaded either and the call was wasted.
+- The table counts only the added time, not the time saved by shorter prompts. The round times of Bm and Cm overlap on all 3
+  models. gpt-oss:20b took 29 minutes (26 to 45) on Bm and 31 minutes (30 to 51) on Cm. These records therefore do not show
+  whether deferral made a round faster or slower overall.
+
 ### 7. Phase 1: the 2,550 published runs regrouped
 
 Median input tokens per run (thousands).
