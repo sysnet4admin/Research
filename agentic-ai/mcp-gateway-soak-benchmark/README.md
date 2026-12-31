@@ -20,7 +20,7 @@ Five shorter measurements then covered the latency each gateway adds, why the ba
 - **agentgateway's Stateless mode is a separate setting from the stateless protocol of the 2026-07-28 specification, which removed sessions.**
   Stateful mode maps the client's session to a backend session, and Stateless mode opens a new backend session for each call. When a 2025-06-18 client calls a tool once in Stateless mode, the backend receives 4 requests. In Stateful mode, the default, it receives 1 request per call from both 2025-06-18 and 2026-07-28 clients.
 - **Whether sessions opened before an MCP server restart recovered depended on the gateway and its settings.**
-  I used a client that opens a new session when it receives HTTP 404, as the specification requires. The agentgateway v1.8.1 default returned 500 instead of 404 after the pod was replaced, and Agent Router v1.3.0 did so both after the pod was replaced and after an out-of-memory restart. Sessions that got 500 did not recover in the roughly 50 seconds I watched. Sessions opened after the MCP server was ready again worked (result 6).
+  I used a client that opens a new session when it receives HTTP 404, as the specification requires. The agentgateway v1.8.1 default returned 500 instead of 404 after the pod was replaced, and Agent Router v1.3.0 did so both after the pod was replaced and after an out-of-memory restart. Sessions that got 500 did not recover in the roughly 50 seconds I watched. Sessions opened after the MCP server was ready again worked. agentgateway v1.9.0 (2026-12-30) changed this, and when I measured again, all 8 pod replacements recovered (result 6).
 
 ![Gateway and backend memory during three days of load](figures/memory.svg)
 
@@ -33,7 +33,7 @@ Five shorter measurements then covered the latency each gateway adds, why the ba
 | Three-day load | 2026-12-05 17:09 to 12-08 19:07 | Sent load to 3 paths in turn, 10 minutes each, and recorded memory, latency, errors, and restarts |
 | Latency comparison 1 | 12-22 11:07 to 12:37 | Sent 3 paths (direct, agentgateway Stateless, Agent Router) to the same MCP server, 10 minutes each, 3 times |
 | Latency comparison 2 | 12-22 22:08 to 12-23 00:25 | 4 paths, adding the agentgateway default (Stateful), 10 minutes each, 3 times. The last 15 minutes opened and closed 9,000 sessions on the Stateful path |
-| Recovery after a restart | 12-23 09:24 to 09:43 | Restarted the MCP server 16 times while 4 paths were under load at the same time, and recorded whether sessions recovered |
+| Recovery after a restart | 12-23 09:24 to 09:43, 12-31 08:50 to 09:09 | Restarted the MCP server 16 times while 4 paths were under load at the same time, and recorded whether sessions recovered. On 12-31 I upgraded only agentgateway, to v1.9.0, and measured again in the same way |
 | Backend request count | 12-22 | Ran only the agentgateway binary and an MCP server, without Kubernetes, and counted the requests the backend receives for each tool call |
 | SDK session test | 12-22 | Opened and closed 5,000 sessions on an MCP server without a gateway, and checked the remaining sessions and memory |
 
@@ -41,13 +41,13 @@ Five shorter measurements then covered the latency each gateway adds, why the ba
   Separately, a new session was opened every 2 seconds, called the tool once, and was closed with DELETE. The client speaks 2025-06-18.
 - **Slot**: one slot is 10 minutes of load on one path. The 3 paths took turns during the three days, so each gateway was under load for about 24 hours.
 - **Cluster**: 3 VirtualBox VMs (2 vCPU and 4 GB each) on one MacBook Pro M4 Pro 48 GB, Kubernetes 1.37.0.
-- **Gateways**: agentgateway v1.8.1, Agent Router v1.3.0 (Envoy Gateway v1.10.0), Gateway API v1.6.1. Agent Router uses its defaults, including the number of iterations for session ID encryption (result 2).
+- **Gateways**: agentgateway v1.8.1, Agent Router v1.3.0 (Envoy Gateway v1.10.0), Gateway API v1.6.1. For the second recovery measurement on 12-31, I upgraded only agentgateway, to v1.9.0. Agent Router uses its defaults, including the number of iterations for session ID encryption (result 2).
   The Agent Router route has 2 backends. Tool calls went only to the MCP server of this study, and only that server was restarted.
 - **agentgateway mode**: the three-day load and latency comparison 1 used `sessionRouting: Stateless`, which is not the default. I reused a route that I had made for a 2026-07-28 server in an earlier study,
   [mcp-migration](../mcp-migration/README.md). It did not fit this load, whose client speaks 2025-06-18, so I measured the default, Stateful, in latency comparison 2.
 - **MCP server**: built with version 2.0.0 of the Python MCP SDK `mcp`
   ([server.py](../mcp-migration/studies/stateless-scaleout/b-server/server.py)), memory limit 512 MiB.
-- **Host operating system**: macOS 26.0.1 for the three-day load, macOS 27.3 for the measurements on 12-22 and 12-23.
+- **Host operating system**: macOS 26.0.1 for the three-day load, macOS 27.3 for the measurements on 12-22, 12-23, and 12-31.
 
 ## Results
 
@@ -161,19 +161,20 @@ The paths wait for connections in different ways, so the times do not compare re
 | Path | Out-of-memory restart | Pod replaced |
 |---|---|---|
 | Direct | recovered 8 of 8 (5.0 s) | recovered 8 of 8 (7.5 s) |
-| agentgateway (Stateful, default) | recovered 8 of 8 (4.4 s) | **recovered 0 of 8** (500) |
-| agentgateway (Stateless) | recovered 8 of 8 (3.9 s) | recovered 8 of 8 (4.3 s) |
+| agentgateway v1.8.1 (Stateful, default) | recovered 8 of 8 (4.4 s) | **recovered 0 of 8** (500) |
+| agentgateway v1.9.0 (Stateful, default), measured on 12-31 | recovered 8 of 8 (3.9 s) | recovered 8 of 8 (4.8 s) |
+| agentgateway v1.8.1 (Stateless) | recovered 8 of 8 (3.9 s) | recovered 8 of 8 (4.3 s) |
 | Agent Router | **recovered 0 of 8** (500) | **recovered 0 of 8** (500) |
 
 - **In every case without recovery, the gateway returned 500 where the client needed 404.**
   The client in the table reopens a session only on 404, so it kept sending requests on the old one.
 - **The agentgateway default ties a session to the address of the pod it first connected to.**
-  When that address is gone, v1.8.1 returns 500. The change that returns 404
-  ([#4710](https://github.com/agentgateway/agentgateway/pull/4710)) is in the pre-release v1.9.0-alpha.1 and later (checked in the release notes and by comparing tags). I did not measure it.
+  When that address is gone, v1.8.1 returns 500, and v1.9.0 and later return 404 ([#4710](https://github.com/agentgateway/agentgateway/pull/4710)). On 2026-12-31 I upgraded only agentgateway on the same cluster, to v1.9.0, and all 8 pod replacements recovered.
+  Before the upgrade I also replaced the pod twice with v1.8.1. Both times the sessions got 500 and did not recover, the same as on 12-23.
 - **Agent Router puts the MCP server's 404 in the body of a 500 response.**
   Sessions opened while the MCP server was down failed their tool calls with 403. Only 1 of the 2 backends was down, so the session opened without that server.
 - **A client that does not reopen sessions on 404 recovered only with agentgateway's Stateless mode.**
-  That mode opens a new backend session for every call.
+  That mode opens a new backend session for every call. With the v1.9.0 default, this client kept getting 404 and did not recover either.
 - **Sessions opened after the server was ready again succeeded within 11 seconds of the restart on all 4 paths.**
 
 ## What operators should know
@@ -185,7 +186,7 @@ The paths wait for connections in different ways, so the times do not compare re
 | Serve 2025-06-18 clients in Stateless mode | 1 call becomes 3 to 4 backend requests | The p50 is about 1.6 ms longer than with the default. Watch the number of backend sessions |
 | Keep a server built with the Python MCP SDK running | `mcp` 2.0.0 keeps closed sessions | Use 1.30.0 or later for 1.x, and 2.2.0 or later for 2.x |
 | Use Agent Router with its defaults | About 18 to 20 ms is added to each call | If you keep an easily guessed seed and lower only the number of iterations, the protection of session IDs gets weaker too (result 2) |
-| Replace an MCP server pod behind the agentgateway default | With v1.8.1, requests on sessions opened before the replacement failed with 500 for the roughly 50 seconds I watched | I only deleted the pod to replace it and did not measure a rolling update. The change that returns 404 (#4710) is only in a pre-release, so it is not part of these results. Check whether your client reopens sessions on 404 and on 500 |
+| Replace an MCP server pod behind the agentgateway default | With v1.8.1, requests on sessions opened before the replacement failed with 500 for the roughly 50 seconds I watched. With v1.9.0, the client got 404, opened a new session, and recovered 8 of 8 times | With v1.9.0, a client that does not reopen sessions on 404 still did not recover, so check whether yours does. I only deleted the pod to replace it and did not measure a rolling update |
 | Restart an MCP server behind Agent Router | Sessions opened before the restart failed with 500, and sessions opened while the server was down failed with 403 | Sessions opened after the server was ready worked. Check whether your client also reopens sessions on 500. 403 is also used for denied access, so limit how often the client reopens on it |
 
 ## Notes on reading the numbers
