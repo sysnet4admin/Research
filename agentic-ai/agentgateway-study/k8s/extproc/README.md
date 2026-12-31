@@ -2,8 +2,8 @@
 
 agentgateway `traffic.extProc`(requestBodyMode Buffered)로 MCP 본문을 받아
 `tools/call get-sum`은 `a == 1`일 때만 통과시키고 아니면 403(ImmediateResponse)을
-돌려준다. README 한계 절의 "extAuthz와 extProc 미검증"을 닫는 용도(2026-09-07 작성,
-아직 클러스터 투입 전).
+돌려준다. 2026-09-07에 작성했고 2026-09-09에 agentgateway v1.5.0에서 측정했다. 결과는
+README_ko.md의 "인자 통제 세 경로" 절에 있다.
 
 빌드(클러스터 노드가 VirtualBox ARM64라 linux/arm64 정적 빌드):
 
