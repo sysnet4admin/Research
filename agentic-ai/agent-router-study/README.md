@@ -83,7 +83,7 @@ notifications from several servers could not be done in a filter. Hence a Go ser
 comes from, and what scales when replicas are added.
 
 The version measured is **Agent Router v1.1.0** (released 2026-08-21) over Envoy Gateway
-v1.8.1. The latest Envoy Gateway is v1.9.1; v1.8.1 was used because that is the
+v1.8.1. The latest Envoy Gateway at the time was v1.9.1. I used v1.8.1 because that is the
 combination Agent Router v1.1.0's own CI pins and tests.
 
 ## So what is measured, and how?
