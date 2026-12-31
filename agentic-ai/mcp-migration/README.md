@@ -47,8 +47,9 @@ new spec when a handle points at state the receiving pod does not have.
 - If you cannot migrate yet, two bridges actually work. Turning on the
   Service's session affinity (`sessionAffinity: ClientIP`) removes the losses
   but pins all traffic from one client IP to one pod; a gateway (agentgateway
-  v1.4.1) absorbs both scale-out and pod replacement, at the price of moving
-  the session-keeping burden into the gateway itself.
+  v1.4.1) removes the scale-out losses and cuts pod-replacement failures from
+  418 to 4 per run, at the price of moving the session-keeping burden into the
+  gateway itself.
 - The blocker I hit in the pilot is fixed: agentgateway v1.4.0-alpha.1
   corrupted `params._meta`, breaking new-spec passthrough; v1.4.1 passes it
   intact.
@@ -257,10 +258,17 @@ The other is a session-terminating gateway. With agentgateway v1.4.1 and
 `sessionRouting: Stateful`, scale-out at 4 replicas ran loss-free, and pod
 replacement ended with 20 failures across five runs, 4 per run; the same-day
 direct-path control lost 1,255 across three runs, 418 per run. The gateway
-terminates the session and re-pins it to a surviving pod. Note that these
+pins a session to the pod it first connected to. Only the sessions whose pod
+is gone fail, and when the client opens a new session it lands on a live pod.
+The gateway does not move an existing session to another pod. Note that these
 numbers come from a client that re-initializes on 5xx: behind the gateway a
 lost session surfaces as a 5xx rather than a 400, and a client that does not
 recover from 5xx would fare much worse.
+
+Since v1.9.0 (2026-12-30) agentgateway answers a lost session with the 404 the
+spec defines instead of a 5xx. With a client that opens a new session on 404,
+v1.8.1 recovered from none of eight pod replacements and v1.9.0 from all eight
+([mcp-gateway-soak-benchmark](../mcp-gateway-soak-benchmark/README.md)).
 
 Either way, the burden of keeping session state does not disappear; it moves.
 Sticky sessions trade it against load balancing; a gateway carries it into
